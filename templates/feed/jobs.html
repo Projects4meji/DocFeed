@@ -1,0 +1,590 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Jobs - DocRide Feed{% endblock %}
+
+{% block content %}
+<main class="dr-shell">
+    <!-- Left Rail - Job Filters -->
+    <aside class="dr-rail" id="leftRail">
+        <!-- Quick Filters -->
+        <div class="dr-card">
+            <div class="dr-card__title">Quick Filters</div>
+            <div class="dr-quick">
+                <a href="{% url 'feed:jobs' %}?filter=all" class="dr-quick__link {% if current_filter == 'all' %}is-active{% endif %}">
+                    <span class="dr-quick__icon">
+                        <i class="fas fa-briefcase"></i>
+                    </span>
+                    <span>All Jobs</span>
+                </a>
+                {% if user.is_authenticated %}
+                <a href="{% url 'feed:jobs' %}?filter=saved" class="dr-quick__link {% if current_filter == 'saved' %}is-active{% endif %}">
+                    <span class="dr-quick__icon">
+                        <i class="fas fa-bookmark"></i>
+                    </span>
+                    <span>Saved Jobs</span>
+                </a>
+                <a href="{% url 'feed:jobs' %}?filter=applied" class="dr-quick__link {% if current_filter == 'applied' %}is-active{% endif %}">
+                    <span class="dr-quick__icon">
+                        <i class="fas fa-paper-plane"></i>
+                    </span>
+                    <span>Applied Jobs</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Job Categories -->
+        <div class="dr-card">
+            <div class="dr-card__title">Job Categories</div>
+            <div style="display: grid; gap: 8px;">
+                <a href="#" class="dr-recent__link">
+                    <i class="fas fa-hard-hat" style="color: var(--dr-teal-700);"></i>
+                    <span>Safety Officer</span>
+                </a>
+                <a href="#" class="dr-recent__link">
+                    <i class="fas fa-user-shield" style="color: var(--dr-teal-700);"></i>
+                    <span>Safety Manager</span>
+                </a>
+                <a href="#" class="dr-recent__link">
+                    <i class="fas fa-clipboard-check" style="color: var(--dr-teal-700);"></i>
+                    <span>Safety Inspector</span>
+                </a>
+                <a href="#" class="dr-recent__link">
+                    <i class="fas fa-chalkboard-teacher" style="color: var(--dr-teal-700);"></i>
+                    <span>Safety Trainer</span>
+                </a>
+                <a href="#" class="dr-recent__link">
+                    <i class="fas fa-chart-line" style="color: var(--dr-teal-700);"></i>
+                    <span>Safety Consultant</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Location Filter -->
+        <div class="dr-card">
+            <div class="dr-card__title">Location</div>
+            <div class="dr-form__group">
+                <input type="text" class="dr-form__input" placeholder="Enter city or region..." />
+            </div>
+            <div style="margin-top: 12px; display: grid; gap: 6px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" /> Remote
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" /> On-site
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" /> Hybrid
+                </label>
+            </div>
+        </div>
+
+        <!-- Experience Level -->
+        <div class="dr-card">
+            <div class="dr-card__title">Experience Level</div>
+            <div style="display: grid; gap: 6px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" /> Entry Level
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" /> Mid Level
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" /> Senior Level
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" /> Executive
+                </label>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content - Job Listings -->
+    <section class="dr-feed">
+        <!-- Search Bar -->
+        <div class="dr-card">
+            <form method="get" class="dr-form" style="gap: 12px;">
+                <div style="display: grid; grid-template-columns: 1fr auto; gap: 12px;">
+                    <input type="text" name="q" class="dr-form__input" placeholder="Search jobs by title, company, or keyword..." value="{{ request.GET.q }}" />
+                    <button type="submit" class="dr-btn dr-btn--primary">
+                        <i class="fas fa-search"></i> Search
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Job Listings Header -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin: 16px 0;">
+            <h2 style="color: var(--dr-ink-900); margin: 0;">
+                {% if current_filter == 'applied' %}
+                <i class="fas fa-paper-plane"></i> Applied Jobs
+                {% elif current_filter == 'saved' %}
+                <i class="fas fa-bookmark"></i> Saved Jobs
+                {% else %}
+                <i class="fas fa-briefcase"></i> Available Safety Jobs
+                {% endif %}
+            </h2>
+            {% if user.is_authenticated and user.profile.is_business_admin %}
+            <button class="dr-btn dr-btn--primary" onclick="openJobPosting()">
+                <i class="fas fa-plus"></i> Post a Job
+            </button>
+            {% endif %}
+        </div>
+
+        <!-- Job Cards -->
+        {% for job in jobs %}
+        <div class="dr-card" style="padding: 20px;">
+            <div style="display: flex; gap: 16px;">
+                <div class="dr-job__logo" style="width: 64px; height: 64px; font-size: 24px;">
+                    {% if job.company_logo %}
+                    <img src="{{ job.company_logo.url }}" alt="{{ job.company_name }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;" />
+                    {% else %}
+                    {{ job.company_name.0 }}
+                    {% endif %}
+                </div>
+                <div style="flex: 1;">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                        <div>
+                            <h3 style="color: var(--dr-ink-900); margin: 0 0 4px 0; font-size: 20px;">
+                                {{ job.title }}
+                            </h3>
+                            <div style="color: var(--dr-ink-700); font-size: 16px; margin-bottom: 8px;">
+                                {{ job.company_name }}
+                                {% if job.company.is_verified %}
+                                <i class="fas fa-check-circle" style="color: var(--dr-teal-700); font-size: 14px;"></i>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% if user.is_authenticated %}
+                        <button class="dr-iconbtn save-job-btn" onclick="saveJob({{ job.id }})" data-job-id="{{ job.id }}" style="color: {% if job.user_has_saved %}var(--dr-orange-600){% else %}var(--dr-teal-700){% endif %};">
+                            <i class="{% if job.user_has_saved %}fas{% else %}far{% endif %} fa-bookmark"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                    
+                    <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; color: var(--dr-ink-400); font-size: 14px;">
+                        <span>
+                            <i class="fas fa-map-marker-alt"></i> {{ job.location }}
+                        </span>
+                        <span>
+                            <i class="fas fa-briefcase"></i> {{ job.job_type }}
+                        </span>
+                        <span>
+                            <i class="fas fa-layer-group"></i> {{ job.experience_level }}
+                        </span>
+                        <span>
+                            <i class="fas fa-dollar-sign"></i> {{ job.salary_range|default:"Not specified" }}
+                        </span>
+                        <span>
+                            <i class="fas fa-clock"></i> Posted {{ job.created_at|timesince }} ago
+                        </span>
+                    </div>
+                    
+                    <p style="color: var(--dr-ink-700); line-height: 1.6; margin-bottom: 12px;">
+                        {{ job.description|truncatewords:30 }}
+                    </p>
+                    
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;">
+                        {% for skill in job.required_skills.all|slice:":5" %}
+                        <span class="dr-badge">{{ skill.name }}</span>
+                        {% endfor %}
+                    </div>
+                    
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <a href="{% url 'feed:job_detail' job.id %}" class="dr-btn dr-btn--teal" style="flex: 1; min-width: 120px; text-align: center; padding: 8px 12px; font-size: 14px;">
+                                <i class="fas fa-info-circle"></i> View Details
+                            </a>
+                            {% if user.is_authenticated %}
+                            <form method="post" action="{% url 'feed:apply_job' job.id %}" style="display: inline; flex: 1; min-width: 120px;">
+                                {% csrf_token %}
+                                <button type="submit" class="dr-btn dr-btn--primary" style="width: 100%; padding: 8px 12px; font-size: 14px;">
+                                    <i class="fas fa-paper-plane"></i> Apply Now
+                                </button>
+                            </form>
+                            {% else %}
+                            <a href="{% url 'feed:login' %}" class="dr-btn dr-btn--primary" style="flex: 1; min-width: 120px; text-align: center; padding: 8px 12px; font-size: 14px;">
+                                <i class="fas fa-sign-in-alt"></i> Login to Apply
+                            </a>
+                            {% endif %}
+                        </div>
+                        <span class="dr-text-subtle" style="font-size: 12px; white-space: nowrap;">
+                            <i class="fas fa-users"></i> {{ job.applicants_count }} applicants
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="dr-card" style="text-align: center; padding: 60px 20px;">
+            {% if current_filter == 'applied' %}
+            <i class="fas fa-paper-plane" style="font-size: 64px; color: var(--dr-ink-300); margin-bottom: 16px;"></i>
+            <h3 style="color: var(--dr-ink-700); margin-bottom: 8px;">No applied jobs</h3>
+            <p style="color: var(--dr-ink-400); margin-bottom: 20px;">You haven't applied to any jobs yet. Start exploring available positions!</p>
+            <a href="{% url 'feed:jobs' %}" class="dr-btn dr-btn--primary">
+                <i class="fas fa-briefcase"></i> Browse Jobs
+            </a>
+            {% elif current_filter == 'saved' %}
+            <i class="fas fa-bookmark" style="font-size: 64px; color: var(--dr-ink-300); margin-bottom: 16px;"></i>
+            <h3 style="color: var(--dr-ink-700); margin-bottom: 8px;">No saved jobs</h3>
+            <p style="color: var(--dr-ink-400); margin-bottom: 20px;">Save interesting jobs to view them later. Click the bookmark icon on any job!</p>
+            <a href="{% url 'feed:jobs' %}" class="dr-btn dr-btn--primary">
+                <i class="fas fa-briefcase"></i> Browse Jobs
+            </a>
+            {% else %}
+            <i class="fas fa-briefcase" style="font-size: 64px; color: var(--dr-ink-300); margin-bottom: 16px;"></i>
+            <h3 style="color: var(--dr-ink-700); margin-bottom: 8px;">No jobs found</h3>
+            <p style="color: var(--dr-ink-400); margin-bottom: 20px;">Try adjusting your search or filters</p>
+            {% if user.is_authenticated and user.profile.is_business_admin %}
+            <button class="dr-btn dr-btn--primary" onclick="openJobPosting()">
+                <i class="fas fa-plus"></i> Post the First Job
+            </button>
+            {% endif %}
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        <!-- Pagination -->
+        {% if jobs.has_other_pages %}
+        <div style="display: flex; justify-content: center; gap: 8px; margin-top: 20px;">
+            {% if jobs.has_previous %}
+            <a href="?page={{ jobs.previous_page_number }}" class="dr-btn dr-btn--ghost">
+                <i class="fas fa-chevron-left"></i> Previous
+            </a>
+            {% endif %}
+            
+            <span style="display: flex; align-items: center; padding: 0 16px; color: var(--dr-ink-700);">
+                Page {{ jobs.number }} of {{ jobs.paginator.num_pages }}
+            </span>
+            
+            {% if jobs.has_next %}
+            <a href="?page={{ jobs.next_page_number }}" class="dr-btn dr-btn--ghost">
+                Next <i class="fas fa-chevron-right"></i>
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Right Rail - Job Stats & Tips -->
+    <aside class="dr-rail" id="rightRail">
+        <!-- Application Stats -->
+        {% if user.is_authenticated %}
+        <div class="dr-card">
+            <div class="dr-card__title">Your Job Search</div>
+            <div class="dr-analytics">
+                <div class="dr-analytics__item">
+                    <div class="dr-analytics__label">Applications</div>
+                    <div class="dr-analytics__value">{{ user.job_applications.count }}</div>
+                </div>
+                <div class="dr-analytics__item">
+                    <div class="dr-analytics__label">Saved Jobs</div>
+                    <div class="dr-analytics__value">{{ user.saved_jobs.count }}</div>
+                </div>
+                <div class="dr-analytics__item">
+                    <div class="dr-analytics__label">Profile Views</div>
+                    <div class="dr-analytics__value">{{ user.profile.profile_views|default:0 }}</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Job Search Tips -->
+        <div class="dr-card">
+            <div class="dr-card__title">Job Search Tips</div>
+            <div style="display: grid; gap: 12px;">
+                <div style="padding: 12px; background: var(--dr-teal-100); border-radius: 8px; border-left: 3px solid var(--dr-teal-700);">
+                    <div class="dr-text-strong" style="margin-bottom: 4px;">
+                        <i class="fas fa-lightbulb" style="color: var(--dr-orange-600);"></i> Complete Your Profile
+                    </div>
+                    <p class="dr-text-subtle" style="margin: 0;">
+                        Profiles with photos and complete information get 40% more views
+                    </p>
+                </div>
+                <div style="padding: 12px; background: var(--dr-teal-100); border-radius: 8px; border-left: 3px solid var(--dr-teal-700);">
+                    <div class="dr-text-strong" style="margin-bottom: 4px;">
+                        <i class="fas fa-star" style="color: var(--dr-orange-600);"></i> Improve Your Rating
+                    </div>
+                    <p class="dr-text-subtle" style="margin: 0;">
+                        Higher competence levels attract better opportunities
+                    </p>
+                </div>
+                <div style="padding: 12px; background: var(--dr-teal-100); border-radius: 8px; border-left: 3px solid var(--dr-teal-700);">
+                    <div class="dr-text-strong" style="margin-bottom: 4px;">
+                        <i class="fas fa-network-wired" style="color: var(--dr-orange-600);"></i> Expand Network
+                    </div>
+                    <p class="dr-text-subtle" style="margin: 0;">
+                        Connect with safety professionals in your industry
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Featured Companies -->
+        <div class="dr-card">
+            <div class="dr-card__title">Featured Companies</div>
+            {% for company in featured_companies %}
+            <div class="dr-rec">
+                <div style="width: 36px; height: 36px; border-radius: 8px; background: var(--dr-teal-100); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--dr-teal-700);">
+                    {% if company.logo %}
+                    <img src="{{ company.logo.url }}" alt="{{ company.name }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;" />
+                    {% else %}
+                    {{ company.name.0 }}
+                    {% endif %}
+                </div>
+                <div>
+                    <div class="dr-text-strong">{{ company.name }}</div>
+                    <div class="dr-text-subtle">{{ company.open_positions }} open positions</div>
+                </div>
+                <button class="dr-btn dr-btn--tiny">
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+            {% empty %}
+            <p class="dr-text-subtle">No featured companies</p>
+            {% endfor %}
+        </div>
+
+        <!-- Promoted Ad -->
+        <div class="dr-card dr-ad">
+            <div class="dr-card__title">Boost Your Career</div>
+            <div class="dr-ad__box">
+                <div class="dr-text-strong">Get Premium Access</div>
+                <p class="dr-text-subtle">Stand out to recruiters with premium features</p>
+                <button class="dr-btn dr-btn--primary">Upgrade Now</button>
+            </div>
+        </div>
+    </aside>
+</main>
+
+<!-- Job Posting Modal -->
+{% if user.is_authenticated and user.profile.is_business_admin %}
+<div class="dr-modal" id="jobModal">
+    <div class="dr-modal__content">
+        <div class="dr-modal__header">
+            <h2 class="dr-modal__title">Post a Job</h2>
+            <button class="dr-modal__close" onclick="closeModal('jobModal')">&times;</button>
+        </div>
+        <form class="dr-form" method="post" action="{% url 'feed:create_job' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="dr-form__group">
+                <label class="dr-form__label">Job Title *</label>
+                <input type="text" name="title" class="dr-form__input" placeholder="e.g., Safety Manager" required />
+            </div>
+            <div class="dr-form__group">
+                <label class="dr-form__label">Company Name *</label>
+                <input type="text" name="company_name" class="dr-form__input" placeholder="Your company name" required />
+            </div>
+            <div class="dr-form__group">
+                <label class="dr-form__label">Location *</label>
+                <input type="text" name="location" class="dr-form__input" placeholder="City, Country" required />
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="dr-form__group">
+                    <label class="dr-form__label">Job Type *</label>
+                    <select name="job_type" class="dr-form__input" required>
+                        <option value="">Select type</option>
+                        <option value="Full-time">Full-time</option>
+                        <option value="Part-time">Part-time</option>
+                        <option value="Contract">Contract</option>
+                        <option value="Internship">Internship</option>
+                    </select>
+                </div>
+                <div class="dr-form__group">
+                    <label class="dr-form__label">Experience Level *</label>
+                    <select name="experience_level" class="dr-form__input" required>
+                        <option value="">Select level</option>
+                        <option value="Entry Level">Entry Level</option>
+                        <option value="Mid Level">Mid Level</option>
+                        <option value="Senior Level">Senior Level</option>
+                        <option value="Executive">Executive</option>
+                    </select>
+                </div>
+            </div>
+            <div class="dr-form__group">
+                <label class="dr-form__label">Salary Range (optional)</label>
+                <input type="text" name="salary_range" class="dr-form__input" placeholder="e.g., $60,000 - $80,000" />
+            </div>
+            <div class="dr-form__group">
+                <label class="dr-form__label">Job Description *</label>
+                <textarea name="description" class="dr-form__textarea" placeholder="Describe the role, responsibilities, and requirements..." required></textarea>
+            </div>
+            <div class="dr-form__group">
+                <label class="dr-form__label">Required Skills (comma-separated)</label>
+                <input type="text" name="skills" class="dr-form__input" placeholder="e.g., ISO 45001, Risk Assessment, Safety Auditing" />
+            </div>
+            <div class="dr-form__group">
+                <label class="dr-form__label">Company Logo (optional)</label>
+                <input type="file" name="company_logo" accept="image/*" class="dr-form__input" />
+            </div>
+            <div class="dr-form__actions">
+                <button type="button" class="dr-btn dr-btn--ghost" onclick="closeModal('jobModal')">Cancel</button>
+                <button type="submit" class="dr-btn dr-btn--primary">Post Job</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Close modal when clicking outside
+    const jobModal = document.getElementById('jobModal');
+    if (jobModal) {
+        jobModal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal('jobModal');
+            }
+        });
+    }
+
+    // Save/unsave job functionality
+    function saveJob(jobId) {
+        // Get CSRF token
+        const csrfToken = getCookie('csrftoken');
+        
+        // Make AJAX request to save/unsave job
+        fetch(`/jobs/${jobId}/save/?ajax=true`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update save button styling
+                const saveBtn = document.querySelector(`[data-job-id="${jobId}"].save-job-btn`);
+                const icon = saveBtn.querySelector('i');
+                
+                if (data.is_saved) {
+                    // Job is now saved
+                    saveBtn.style.color = 'var(--dr-orange-600)';
+                    icon.className = 'fas fa-bookmark';
+                    saveBtn.setAttribute('data-saved', 'true');
+                } else {
+                    // Job is now unsaved
+                    saveBtn.style.color = 'var(--dr-teal-700)';
+                    icon.className = 'far fa-bookmark';
+                    saveBtn.setAttribute('data-saved', 'false');
+                }
+                
+                // Show success message
+                showMessage(data.message, 'success');
+            } else {
+                showMessage(data.error || 'Failed to save job. Please try again.', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('Failed to save job. Please try again.', 'error');
+        });
+    }
+
+    // Get CSRF token function
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Show message function
+    function showMessage(message, type) {
+        // Create message element
+        const messageDiv = document.createElement('div');
+        messageDiv.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            z-index: 1000;
+            max-width: 300px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            animation: slideIn 0.3s ease-out;
+        `;
+        
+        // Set background color based on type
+        if (type === 'success') {
+            messageDiv.style.background = 'var(--dr-teal-600)';
+        } else if (type === 'error') {
+            messageDiv.style.background = '#dc2626';
+        } else {
+            messageDiv.style.background = 'var(--dr-ink-600)';
+        }
+        
+        messageDiv.textContent = message;
+        
+        // Add to page
+        document.body.appendChild(messageDiv);
+        
+        // Remove after 3 seconds
+        setTimeout(() => {
+            messageDiv.style.animation = 'slideOut 0.3s ease-in';
+            setTimeout(() => {
+                document.body.removeChild(messageDiv);
+            }, 300);
+        }, 3000);
+    }
+
+    // Add CSS animations
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+
+    // Initialize save button states on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        // Ensure all save buttons have correct initial state
+        const saveButtons = document.querySelectorAll('.save-job-btn');
+        saveButtons.forEach(button => {
+            const icon = button.querySelector('i');
+            const isSaved = icon.classList.contains('fas');
+            
+            // Set correct color and data attribute based on saved state
+            if (isSaved) {
+                button.style.color = 'var(--dr-orange-600)';
+                button.setAttribute('data-saved', 'true');
+            } else {
+                button.style.color = 'var(--dr-teal-700)';
+                button.setAttribute('data-saved', 'false');
+            }
+        });
+    });
+</script>
+{% endblock %}
+

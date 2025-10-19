@@ -1,0 +1,526 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Settings - DocFeed{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Dark Theme Styles */
+.theme-dark {
+    background-color: #1a1a1a !important;
+    color: #ffffff !important;
+}
+
+.theme-dark .dr-card {
+    background-color: #2d2d2d !important;
+    color: #ffffff !important;
+    border-color: #404040 !important;
+}
+
+.theme-dark .dr-card__title,
+.theme-dark .dr-card__subtitle {
+    color: #ffffff !important;
+}
+
+.theme-dark .dr-label,
+.theme-dark .dr-text {
+    color: #ffffff !important;
+}
+
+.theme-dark .dr-input,
+.theme-dark .dr-select,
+.theme-dark .dr-textarea {
+    background-color: #404040 !important;
+    color: #ffffff !important;
+    border-color: #555 !important;
+}
+
+.theme-dark .dr-input:focus,
+.theme-dark .dr-select:focus,
+.theme-dark .dr-textarea:focus {
+    border-color: var(--dr-teal-500) !important;
+    box-shadow: 0 0 0 2px rgba(20, 157, 154, 0.2) !important;
+}
+
+.theme-dark .dr-btn {
+    background-color: var(--dr-teal-600) !important;
+    color: #ffffff !important;
+}
+
+.theme-dark .dr-btn:hover {
+    background-color: var(--dr-teal-700) !important;
+}
+
+.theme-dark .dr-btn--ghost {
+    background-color: transparent !important;
+    border-color: #555 !important;
+    color: #ffffff !important;
+}
+
+.theme-dark .dr-btn--ghost:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.theme-dark .dr-nav__item {
+    color: #ffffff !important;
+}
+
+.theme-dark .dr-nav__item.is-active {
+    background-color: rgba(20, 157, 154, 0.2) !important;
+    color: var(--dr-teal-300) !important;
+}
+
+.theme-dark .dr-nav__item:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.theme-dark .dr-action-item {
+    color: #ffffff !important;
+}
+
+.theme-dark .dr-action-item:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.theme-dark .dr-form__subtitle {
+    color: #ffffff !important;
+}
+
+.theme-dark .dr-info-item__label,
+.theme-dark .dr-info-item__value {
+    color: #ffffff !important;
+}
+
+.theme-dark .dr-danger-zone {
+    background-color: rgba(239, 68, 68, 0.1) !important;
+    border-color: #dc2626 !important;
+}
+
+.theme-dark .dr-danger-zone__text {
+    color: #ffffff !important;
+}
+
+.theme-dark .dr-text-subtle {
+    color: #a0a0a0 !important;
+}
+
+/* Ensure proper contrast for radio buttons and switches */
+.theme-dark .dr-radio__label,
+.theme-dark .dr-switch__label {
+    color: #ffffff !important;
+}
+
+/* Main body dark theme */
+body.theme-dark {
+    background-color: #1a1a1a;
+    color: #ffffff;
+}
+
+/* Dark theme for logout section */
+.theme-dark [style*="border-top: 1px solid #e5e7eb"] {
+    border-top-color: #404040 !important;
+}
+
+.theme-dark h3[style*="color: #6b7280"] {
+    color: #a0a0a0 !important;
+}
+
+.theme-dark p[style*="color: #9ca3af"] {
+    color: #808080 !important;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dr-shell dr-shell--settings">
+    <div class="dr-rail dr-rail--left">
+        <div class="dr-card">
+            <h3 class="dr-card__title">Settings</h3>
+            <nav class="dr-nav">
+                <a href="#privacy" class="dr-nav__item is-active" data-section="privacy">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Privacy & Security</span>
+                </a>
+                <a href="#notifications" class="dr-nav__item" data-section="notifications">
+                    <i class="fas fa-bell"></i>
+                    <span>Notifications</span>
+                </a>
+                <a href="#account" class="dr-nav__item" data-section="account">
+                    <i class="fas fa-cog"></i>
+                    <span>Account</span>
+                </a>
+                <a href="#preferences" class="dr-nav__item" data-section="preferences">
+                    <i class="fas fa-palette"></i>
+                    <span>Preferences</span>
+                </a>
+            </nav>
+        </div>
+    </div>
+
+    <div class="dr-main">
+        <!-- Privacy & Security -->
+        <div class="dr-section" id="privacy-section">
+            <div class="dr-card">
+                <div class="dr-card__header">
+                    <h2 class="dr-card__title">Privacy & Security</h2>
+                    <p class="dr-card__subtitle">Control your privacy and security settings</p>
+                </div>
+                <form class="dr-form" method="post" action="{% url 'feed:settings' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="section" value="privacy">
+                    
+                    <div class="dr-form__group">
+                        <label class="dr-label">Profile Visibility</label>
+                        <div class="dr-radio-group">
+                            <label class="dr-radio">
+                                <input type="radio" name="profile_visibility" value="public" {% if not user.profile.is_private %}checked{% endif %}>
+                                <span class="dr-radio__label">Public - Anyone can see your profile</span>
+                            </label>
+                            <label class="dr-radio">
+                                <input type="radio" name="profile_visibility" value="private" {% if user.profile.is_private %}checked{% endif %}>
+                                <span class="dr-radio__label">Private - Only connections can see your profile</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="dr-form__group">
+                        <label class="dr-label">Post Visibility</label>
+                        <div class="dr-radio-group">
+                            <label class="dr-radio">
+                                <input type="radio" name="post_visibility" value="public" checked>
+                                <span class="dr-radio__label">Public - Posts visible to everyone</span>
+                            </label>
+                            <label class="dr-radio">
+                                <input type="radio" name="post_visibility" value="connections">
+                                <span class="dr-radio__label">Connections Only - Posts visible to connections</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="dr-form__group">
+                        <label class="dr-label">Connection Requests</label>
+                        <div class="dr-switch">
+                            <input type="checkbox" id="auto_accept" name="auto_accept_connections" {% if user.profile.auto_accept_connections %}checked{% endif %}>
+                            <label for="auto_accept" class="dr-switch__label">Auto-accept connection requests</label>
+                        </div>
+                    </div>
+
+                    <div class="dr-form__group">
+                        <label class="dr-label">Change Password</label>
+                        <input type="password" class="dr-input" name="current_password" placeholder="Current Password">
+                        <input type="password" class="dr-input" name="new_password" placeholder="New Password">
+                        <input type="password" class="dr-input" name="confirm_password" placeholder="Confirm New Password">
+                    </div>
+
+                    <div class="dr-form__actions">
+                        <button type="submit" class="dr-btn dr-btn--primary">Save Privacy Settings</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Notifications -->
+        <div class="dr-section" id="notifications-section" style="display: none;">
+            <div class="dr-card">
+                <div class="dr-card__header">
+                    <h2 class="dr-card__title">Notification Settings</h2>
+                    <p class="dr-card__subtitle">Choose what notifications you want to receive</p>
+                </div>
+                <form class="dr-form" method="post" action="{% url 'feed:settings' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="section" value="notifications">
+                    
+                    <div class="dr-form__group">
+                        <h4 class="dr-form__subtitle">Email Notifications</h4>
+                        
+                        <div class="dr-switch">
+                            <input type="checkbox" id="email_likes" name="email_likes" checked>
+                            <label for="email_likes" class="dr-switch__label">Email me when someone likes my posts</label>
+                        </div>
+
+                        <div class="dr-switch">
+                            <input type="checkbox" id="email_comments" name="email_comments" checked>
+                            <label for="email_comments" class="dr-switch__label">Email me when someone comments on my posts</label>
+                        </div>
+
+                        <div class="dr-switch">
+                            <input type="checkbox" id="email_connections" name="email_connections" checked>
+                            <label for="email_connections" class="dr-switch__label">Email me when someone wants to connect</label>
+                        </div>
+
+                        <div class="dr-switch">
+                            <input type="checkbox" id="email_jobs" name="email_jobs" checked>
+                            <label for="email_jobs" class="dr-switch__label">Email me about new job opportunities</label>
+                        </div>
+                    </div>
+
+                    <div class="dr-form__group">
+                        <h4 class="dr-form__subtitle">Push Notifications</h4>
+                        
+                        <div class="dr-switch">
+                            <input type="checkbox" id="push_likes" name="push_likes" checked>
+                            <label for="push_likes" class="dr-switch__label">Push notifications for likes</label>
+                        </div>
+
+                        <div class="dr-switch">
+                            <input type="checkbox" id="push_comments" name="push_comments" checked>
+                            <label for="push_comments" class="dr-switch__label">Push notifications for comments</label>
+                        </div>
+
+                        <div class="dr-switch">
+                            <input type="checkbox" id="push_messages" name="push_messages" checked>
+                            <label for="push_messages" class="dr-switch__label">Push notifications for messages</label>
+                        </div>
+                    </div>
+
+                    <div class="dr-form__actions">
+                        <button type="submit" class="dr-btn dr-btn--primary">Save Notification Settings</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Account -->
+        <div class="dr-section" id="account-section" style="display: none;">
+            <div class="dr-card">
+                <div class="dr-card__header">
+                    <h2 class="dr-card__title">Account Settings</h2>
+                    <p class="dr-card__subtitle">Manage your account preferences</p>
+                </div>
+                
+                <div class="dr-form">
+                    <div class="dr-form__group">
+                        <h4 class="dr-form__subtitle">Account Information</h4>
+                        <div class="dr-info-item">
+                            <span class="dr-info-item__label">Username:</span>
+                            <span class="dr-info-item__value">{{ user.username }}</span>
+                        </div>
+                        <div class="dr-info-item">
+                            <span class="dr-info-item__label">Member Since:</span>
+                            <span class="dr-info-item__value">{{ user.date_joined|date:"F j, Y" }}</span>
+                        </div>
+                        <div class="dr-info-item">
+                            <span class="dr-info-item__label">Last Login:</span>
+                            <span class="dr-info-item__value">{{ user.last_login|date:"F j, Y g:i A" }}</span>
+                        </div>
+                    </div>
+
+                    <div class="dr-form__group">
+                        <h4 class="dr-form__subtitle">Data Export</h4>
+                        <p class="dr-form__help">Download a copy of your data</p>
+                        <button type="button" class="dr-btn dr-btn--ghost">Download My Data</button>
+                    </div>
+
+                    <div class="dr-form__group">
+                        <h4 class="dr-form__subtitle">Danger Zone</h4>
+                        <div class="dr-danger-zone">
+                            <p class="dr-danger-zone__text">Once you delete your account, there is no going back. Please be certain.</p>
+                            <button type="button" class="dr-btn dr-btn--danger" onclick="confirmDeleteAccount()">Delete Account</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preferences -->
+        <div class="dr-section" id="preferences-section" style="display: none;">
+            <div class="dr-card">
+                <div class="dr-card__header">
+                    <h2 class="dr-card__title">Preferences</h2>
+                    <p class="dr-card__subtitle">Customize your experience</p>
+                </div>
+                <form class="dr-form" method="post" action="{% url 'feed:settings' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="section" value="preferences">
+                    
+                    <div class="dr-form__group">
+                        <label class="dr-label">Language</label>
+                        <select class="dr-select" name="language">
+                            <option value="en" selected>English</option>
+                            <option value="ur">Urdu</option>
+                            <option value="ar">Arabic</option>
+                        </select>
+                    </div>
+
+                    <div class="dr-form__group">
+                        <label class="dr-label">Timezone</label>
+                        <select class="dr-select" name="timezone">
+                            <option value="UTC" selected>UTC</option>
+                            <option value="Asia/Karachi">Asia/Karachi</option>
+                            <option value="America/New_York">America/New_York</option>
+                            <option value="Europe/London">Europe/London</option>
+                        </select>
+                    </div>
+
+                    <div class="dr-form__group">
+                        <label class="dr-label">Theme</label>
+                        <div class="dr-radio-group">
+                            <label class="dr-radio">
+                                <input type="radio" name="theme" value="light" {% if user.profile.theme == 'light' %}checked{% endif %}>
+                                <span class="dr-radio__label">Light Theme</span>
+                            </label>
+                            <label class="dr-radio">
+                                <input type="radio" name="theme" value="dark" {% if user.profile.theme == 'dark' %}checked{% endif %}>
+                                <span class="dr-radio__label">Dark Theme</span>
+                            </label>
+                            <label class="dr-radio">
+                                <input type="radio" name="theme" value="auto" {% if user.profile.theme == 'auto' %}checked{% endif %}>
+                                <span class="dr-radio__label">Auto (System)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="dr-form__group">
+                        <label class="dr-label">Posts Per Page</label>
+                        <select class="dr-select" name="posts_per_page">
+                            <option value="10">10 posts</option>
+                            <option value="20" selected>20 posts</option>
+                            <option value="50">50 posts</option>
+                        </select>
+                    </div>
+
+                    <div class="dr-form__actions">
+                        <button type="submit" class="dr-btn dr-btn--primary">Save Preferences</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="dr-rail dr-rail--right">
+        <div class="dr-card">
+            <h3 class="dr-card__title">Quick Actions</h3>
+            <div class="dr-action-list">
+                <a href="{% url 'feed:edit_profile' %}" class="dr-action-item">
+                    <i class="fas fa-user-edit"></i>
+                    <span>Edit Profile Picture</span>
+                </a>
+                <a href="{% url 'feed:profile' user.username %}" class="dr-action-item">
+                    <i class="fas fa-eye"></i>
+                    <span>View Public Profile</span>
+                </a>
+                <a href="{% url 'feed:logout' %}" class="dr-action-item dr-action-item--logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="dr-card">
+            <h3 class="dr-card__title">Need Help?</h3>
+            <p class="dr-text">Having trouble with your settings? Contact your system administrator for assistance.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Logout Section -->
+<div style="max-width: 1100px; margin: 40px auto; padding: 0 20px;">
+    <div style="text-align: center; padding: 30px; border-top: 1px solid #e5e7eb;">
+        <h3 style="margin-bottom: 16px; color: #6b7280; font-weight: 500;">Account Actions</h3>
+        <a href="{% url 'feed:logout' %}" class="dr-btn dr-btn--danger" style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; font-size: 14px; font-weight: 500; text-decoration: none; border-radius: 8px; transition: all 0.2s ease;">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout</span>
+        </a>
+        <p style="margin-top: 12px; font-size: 13px; color: #9ca3af;">
+            This will sign you out of your account on this device.
+        </p>
+    </div>
+</div>
+
+<script>
+// Settings navigation
+document.addEventListener('DOMContentLoaded', function() {
+    const navItems = document.querySelectorAll('.dr-nav__item');
+    const sections = document.querySelectorAll('.dr-section');
+
+    navItems.forEach(item => {
+        item.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            // Remove active class from all nav items
+            navItems.forEach(nav => nav.classList.remove('is-active'));
+            // Add active class to clicked item
+            this.classList.add('is-active');
+            
+            // Hide all sections
+            sections.forEach(section => section.style.display = 'none');
+            
+            // Show selected section
+            const targetSection = this.getAttribute('data-section') + '-section';
+            const section = document.getElementById(targetSection);
+            if (section) {
+                section.style.display = 'block';
+            }
+        });
+    });
+});
+
+// Theme switching functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const themeRadios = document.querySelectorAll('input[name="theme"]');
+    const body = document.body;
+    
+    // Load current theme
+    loadTheme();
+    
+    // Add event listeners to theme radio buttons
+    themeRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            applyTheme(this.value);
+            // Save theme immediately via AJAX
+            saveTheme(this.value);
+        });
+    });
+    
+    function loadTheme() {
+        const currentTheme = '{{ user.profile.theme|default:"light" }}';
+        applyTheme(currentTheme);
+    }
+    
+    function applyTheme(theme) {
+        // Remove existing theme classes
+        body.classList.remove('theme-light', 'theme-dark', 'theme-auto');
+        
+        if (theme === 'auto') {
+            // Check system preference
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            body.classList.add(prefersDark ? 'theme-dark' : 'theme-light', 'theme-auto');
+        } else {
+            body.classList.add('theme-' + theme);
+        }
+    }
+    
+    function saveTheme(theme) {
+        const formData = new FormData();
+        formData.append('section', 'preferences');
+        formData.append('theme', theme);
+        formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+        
+        fetch('{% url "feed:settings" %}', {
+            method: 'POST',
+            body: formData,
+        }).catch(error => {
+            console.error('Error saving theme:', error);
+        });
+    }
+    
+    // Listen for system theme changes when auto is selected
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function() {
+        const autoRadio = document.querySelector('input[name="theme"][value="auto"]');
+        if (autoRadio && autoRadio.checked) {
+            applyTheme('auto');
+        }
+    });
+});
+
+// Delete account confirmation
+function confirmDeleteAccount() {
+    if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
+        if (confirm('This will permanently delete all your data. Are you absolutely sure?')) {
+            // Redirect to delete account URL
+            window.location.href = '{% url "feed:delete_account" %}';
+        }
+    }
+}
+</script>
+{% endblock %}

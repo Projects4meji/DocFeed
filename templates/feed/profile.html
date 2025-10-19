@@ -1,0 +1,567 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ profile_user.get_full_name }} - DocRide Feed{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Editable Banner Hover Effect */
+    .dr-editable-banner {
+        cursor: pointer;
+    }
+
+    .dr-edit-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(15, 110, 108, 0.85);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        color: white;
+        font-weight: 600;
+    }
+
+    .dr-editable-banner:hover .dr-edit-overlay {
+        opacity: 1;
+    }
+
+    .dr-edit-overlay i {
+        font-size: 32px;
+        margin-bottom: 8px;
+    }
+
+    /* Editable Avatar Hover Effect */
+    .dr-editable-avatar {
+        cursor: pointer;
+    }
+
+    .dr-edit-avatar-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(15, 110, 108, 0.85);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        color: white;
+        overflow: hidden;
+    }
+
+    .dr-editable-avatar:hover .dr-edit-avatar-overlay {
+        opacity: 1;
+    }
+
+    .dr-edit-avatar-overlay i {
+        font-size: 24px;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="dr-shell">
+    <!-- Left Rail - Profile Sidebar -->
+    <aside class="dr-rail" id="leftRail">
+        <!-- Quick Actions -->
+        <div class="dr-card dr-quick">
+            <a href="{% url 'feed:home' %}" class="dr-quick__link">
+                <span class="dr-quick__icon">
+                    <i class="fas fa-arrow-left"></i>
+                </span>
+                <span>Back to Feed</span>
+            </a>
+            {% if user.is_authenticated and user == profile_user %}
+            <a href="{% url 'feed:edit_profile' %}" class="dr-quick__link">
+                <span class="dr-quick__icon">
+                    <i class="fas fa-edit"></i>
+                </span>
+                <span>Edit Profile</span>
+            </a>
+            <a href="{% url 'feed:settings' %}" class="dr-quick__link">
+                <span class="dr-quick__icon">
+                    <i class="fas fa-cog"></i>
+                </span>
+                <span>Settings</span>
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Analytics -->
+        <div class="dr-card dr-analytics">
+            <div class="dr-card__title">Profile Stats</div>
+            <div class="dr-analytics__item">
+                <div class="dr-analytics__label">Profile views</div>
+                <div class="dr-analytics__value">{{ profile_user.profile.profile_views|default:0 }}</div>
+            </div>
+            <div class="dr-analytics__item">
+                <div class="dr-analytics__label">Post impressions</div>
+                <div class="dr-analytics__value">{{ profile_user.profile.post_impressions|default:0 }}</div>
+            </div>
+            <div class="dr-analytics__item">
+                <div class="dr-analytics__label">Connections</div>
+                <div class="dr-analytics__value">{{ profile_user.profile.connections_count|default:0 }}</div>
+            </div>
+            <div class="dr-analytics__item">
+                <div class="dr-analytics__label">Posts</div>
+                <div class="dr-analytics__value">{{ user_posts.count }}</div>
+            </div>
+        </div>
+
+        <!-- Skills -->
+        <div class="dr-card">
+            <div class="dr-card__title">Skills & Expertise</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                {% for skill in profile_user.profile.skills.all %}
+                <span class="dr-badge">{{ skill.name }}</span>
+                {% empty %}
+                <p class="dr-text-subtle">No skills added yet</p>
+                {% endfor %}
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content - Profile Details -->
+    <section class="dr-feed">
+        <!-- Profile Header Card -->
+        <div class="dr-card dr-profile" style="padding: 0;">
+            <div class="dr-profile__banner {% if user == profile_user %}dr-editable-banner{% endif %}" style="{% if profile_user.profile.banner %}background-image: url('{{ profile_user.profile.banner.url }}'); background-size: cover; background-position: center;{% else %}background-image: linear-gradient(135deg, rgba(15,110,108,.9), rgba(18,158,154,.9)), url('https://images.unsplash.com/photo-1557804506-669a67965ba0?q=80&w=1200&auto=format&fit=crop'); background-size: cover; background-position: center;{% endif %} height: 150px; position: relative;">
+                {% if user == profile_user %}
+                <div class="dr-edit-overlay" onclick="window.location.href='{% url 'feed:edit_profile' %}'">
+                    <i class="fas fa-camera"></i>
+                    <span>Change Banner</span>
+                </div>
+                {% endif %}
+            </div>
+            <div style="padding: 16px;">
+                <div class="dr-profile__row" style="margin-top: -80px;">
+                    <div class="{% if user == profile_user %}dr-editable-avatar{% endif %}" style="position: relative; display: inline-block; width: 120px; height: 120px; border-radius: 50%; overflow: hidden;" {% if user == profile_user %}onclick="window.location.href='{% url 'feed:edit_profile' %}'"{% endif %}>
+                        {% if profile_user.profile.avatar %}
+                        <img class="dr-profile__avatar" src="{{ profile_user.profile.avatar.url }}" alt="{{ profile_user.username }}" style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover;" />
+                        {% else %}
+                        <img class="dr-profile__avatar" src="https://ui-avatars.com/api/?name={{ profile_user.get_full_name|urlencode }}&background=129e9a&color=ffffff&size=120" alt="{{ profile_user.username }}" style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover;" />
+                        {% endif %}
+                        {% if user == profile_user %}
+                        <div class="dr-edit-avatar-overlay">
+                            <i class="fas fa-camera"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% if user.is_authenticated and user != profile_user %}
+                    <div style="margin-top: 80px;">
+                        <button class="dr-btn dr-btn--primary">
+                            <i class="fas fa-user-plus"></i> Connect
+                        </button>
+                        <button class="dr-btn dr-btn--ghost" style="margin-left: 8px;">
+                            <i class="fas fa-envelope"></i> Message
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="dr-profile__text" style="margin-top: 16px;">
+                    <div class="dr-profile__name" style="font-size: 24px; margin-bottom: 8px;">
+                        <span class="dr-text-strong">{{ profile_user.get_full_name }}</span>
+                        {% if profile_user.profile.is_verified %}
+                        <i class="fas fa-check-circle" style="color: var(--dr-teal-700);"></i>
+                        {% endif %}
+                    </div>
+                    <div class="dr-profile__headline" style="font-size: 16px; margin-bottom: 8px;">
+                        {{ profile_user.profile.headline|default:"Safety Professional" }}
+                    </div>
+                    <div class="dr-profile__location" style="margin-bottom: 12px;">
+                        <span class="dr-locicon">
+                            <i class="fas fa-map-marker-alt"></i>
+                        </span>
+                        <span>{{ profile_user.profile.location|default:"Not specified" }}</span>
+                    </div>
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        <span class="dr-badge dr-badge--orange" style="font-size: 13px; padding: 6px 16px;">
+                            <i class="fas fa-award"></i> {{ profile_user.profile.competence_level }}
+                        </span>
+                        <span class="dr-text-subtle">
+                            <i class="fas fa-calendar-alt"></i> Joined {{ profile_user.date_joined|date:"F Y" }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- About Section -->
+        <div class="dr-card">
+            <div class="dr-card__title">About</div>
+            <p style="color: var(--dr-ink-700); line-height: 1.6;">
+                {{ profile_user.profile.bio|default:"This user hasn't added a bio yet." }}
+            </p>
+        </div>
+
+        <!-- Competence & Learning Progress -->
+        <div class="dr-card">
+            <div class="dr-card__title">Safety Competence Journey</div>
+            <div style="display: grid; gap: 16px;">
+                <div style="padding: 16px; background: linear-gradient(135deg, var(--dr-teal-100), #fff); border-radius: 8px; border-left: 4px solid var(--dr-orange-600);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span class="dr-text-strong">Current Level</span>
+                        <span class="dr-badge dr-badge--orange">{{ profile_user.profile.competence_level }}</span>
+                    </div>
+                    <p class="dr-text-subtle">
+                        {% if profile_user.profile.competence_level == "Rising Star" %}
+                        You're just getting started on your safety journey. Keep learning!
+                        {% elif profile_user.profile.competence_level == "Safety Champion" %}
+                        You're making great progress in your safety expertise!
+                        {% elif profile_user.profile.competence_level == "Safety Leader" %}
+                        You're a recognized leader in workplace safety!
+                        {% elif profile_user.profile.competence_level == "Safety Guru" %}
+                        You're a master of safety excellence and a role model for others!
+                        {% else %}
+                        Start learning to earn your competence rating!
+                        {% endif %}
+                    </p>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
+                    <div style="text-align: center; padding: 12px; background: var(--dr-ink-100); border-radius: 8px;">
+                        <i class="fas fa-book" style="font-size: 24px; color: var(--dr-teal-700); margin-bottom: 8px;"></i>
+                        <div class="dr-text-strong">{{ profile_user.profile.courses_completed|default:0 }}</div>
+                        <div class="dr-text-subtle">Courses Completed</div>
+                    </div>
+                    <div style="text-align: center; padding: 12px; background: var(--dr-ink-100); border-radius: 8px;">
+                        <i class="fas fa-certificate" style="font-size: 24px; color: var(--dr-orange-600); margin-bottom: 8px;"></i>
+                        <div class="dr-text-strong">{{ profile_user.profile.certifications_earned|default:0 }}</div>
+                        <div class="dr-text-subtle">Certifications</div>
+                    </div>
+                    <div style="text-align: center; padding: 12px; background: var(--dr-ink-100); border-radius: 8px;">
+                        <i class="fas fa-trophy" style="font-size: 24px; color: var(--dr-teal-700); margin-bottom: 8px;"></i>
+                        <div class="dr-text-strong">{{ profile_user.profile.achievements_count|default:0 }}</div>
+                        <div class="dr-text-subtle">Achievements</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Experience Section -->
+        <div class="dr-card">
+            <div class="dr-card__title">Experience</div>
+            {% for experience in profile_user.profile.experiences.all %}
+            <div style="padding: 12px 0; border-bottom: 1px solid var(--dr-ink-100);">
+                <div class="dr-text-strong">{{ experience.title }}</div>
+                <div style="color: var(--dr-ink-700); margin: 4px 0;">{{ experience.company }}</div>
+                <div class="dr-text-subtle">{{ experience.start_date|date:"M Y" }} - {% if experience.end_date %}{{ experience.end_date|date:"M Y" }}{% else %}Present{% endif %}</div>
+                {% if experience.description %}
+                <p style="color: var(--dr-ink-700); margin-top: 8px;">{{ experience.description }}</p>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="dr-text-subtle">No experience added yet</p>
+            {% endfor %}
+        </div>
+
+        <!-- User Posts -->
+        <div style="margin-top: 16px;">
+            <h3 style="color: var(--dr-ink-900); margin-bottom: 16px;">
+                <i class="fas fa-stream"></i> Posts by {{ profile_user.get_full_name }}
+            </h3>
+            {% for post in user_posts %}
+            <article class="dr-card dr-post" data-post-id="{{ post.id }}" style="margin-bottom: 16px;">
+                <header class="dr-post__head">
+                    {% if profile_user.profile.avatar %}
+                    <img class="dr-avatar--sm" src="{{ profile_user.profile.avatar.url }}" alt="{{ profile_user.username }}" />
+                    {% else %}
+                    <img class="dr-avatar--sm" src="https://ui-avatars.com/api/?name={{ profile_user.get_full_name|urlencode }}&background=129e9a&color=ffffff" alt="{{ profile_user.username }}" />
+                    {% endif %}
+                    <div class="dr-post__meta">
+                        <div>
+                            <span class="dr-text-strong">{{ profile_user.get_full_name }}</span>
+                            <span class="dr-badge" style="margin-left: 8px;">{{ profile_user.profile.competence_level }}</span>
+                        </div>
+                        <div class="dr-text-subtle">{{ post.created_at|timesince }} ago</div>
+                    </div>
+                    <button class="dr-iconbtn" aria-label="More">
+                        <i class="fas fa-ellipsis-h"></i>
+                    </button>
+                </header>
+                <div class="dr-post__body">
+                    {{ post.content|linebreaks }}
+                </div>
+                
+                {% if post.images.all %}
+                    {% if post.images.all.count == 1 %}
+                    <figure class="dr-post__media" onclick="openImageGallery({{ post.id }}, 0)" style="cursor: pointer;">
+                        <img src="{{ post.images.first.image.url }}" alt="Post media" />
+                    </figure>
+                    {% elif post.images.all.count == 2 %}
+                    <div class="dr-post__gallery grid-2">
+                        {% for image in post.images.all %}
+                        <img src="{{ image.image.url }}" alt="Post media" onclick="openImageGallery({{ post.id }}, {{ forloop.counter0 }})" style="cursor: pointer;" />
+                        {% endfor %}
+                    </div>
+                    {% elif post.images.all.count >= 3 %}
+                    <div class="dr-post__gallery grid-3">
+                        {% for image in post.images.all|slice:":3" %}
+                        <img src="{{ image.image.url }}" alt="Post media" onclick="openImageGallery({{ post.id }}, {{ forloop.counter0 }})" style="cursor: pointer;" />
+                        {% endfor %}
+                    </div>
+                    {% if post.images.all.count > 3 %}
+                    <div class="dr-text-subtle" style="margin-top: 8px; text-align: center; cursor: pointer;" onclick="openImageGallery({{ post.id }}, 3)">
+                        <i class="fas fa-images"></i> +{{ post.images.all.count|add:"-3" }} more images
+                    </div>
+                    {% endif %}
+                    {% endif %}
+                    
+                    <!-- Hidden data for gallery -->
+                    <div id="post-images-{{ post.id }}" style="display: none;">
+                        {% for image in post.images.all %}
+                        <span data-image="{{ image.image.url }}" data-caption="{{ image.caption }}"></span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                
+                <footer class="dr-post__foot">
+                    <div style="display: flex; align-items: center; gap: 16px;">
+                        <span class="dr-reaction-count">
+                            <i class="fas fa-thumbs-up" style="color: var(--dr-orange-600);"></i>
+                            {{ post.likes_count }} likes
+                        </span>
+                        <span class="dr-reaction-count">{{ post.comments_count }} comments</span>
+                        <span class="dr-reaction-count">{{ post.shares_count }} shares</span>
+                    </div>
+                </footer>
+                <div style="border-top: 1px solid var(--dr-ink-100); margin-top: 8px; padding-top: 8px;">
+                    <div class="dr-reactions">
+                        <button class="dr-iconbtn like-btn" onclick="likePost({{ post.id }})" aria-label="Like">
+                            <i class="fas fa-thumbs-up"></i> Like
+                        </button>
+                        <button class="dr-iconbtn" aria-label="Comment">
+                            <i class="fas fa-comment"></i> Comment
+                        </button>
+                        <button class="dr-iconbtn" aria-label="Share">
+                            <i class="fas fa-share"></i> Share
+                        </button>
+                    </div>
+                </div>
+            </article>
+            {% empty %}
+            <div class="dr-card" style="text-align: center; padding: 40px;">
+                <i class="fas fa-inbox" style="font-size: 48px; color: var(--dr-ink-300); margin-bottom: 16px;"></i>
+                <h3 style="color: var(--dr-ink-700); margin-bottom: 8px;">No posts yet</h3>
+                <p style="color: var(--dr-ink-400);">{{ profile_user.get_full_name }} hasn't posted anything yet.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Right Rail - Recommendations -->
+    <aside class="dr-rail" id="rightRail">
+        <!-- Similar Professionals -->
+        <div class="dr-card">
+            <div class="dr-card__title">People You May Know</div>
+            {% for profile in similar_profiles %}
+            <div class="dr-rec">
+                <a href="{% url 'feed:profile' profile.user.username %}" style="display: flex; align-items: center; gap: 12px; text-decoration: none; flex: 1; cursor: pointer;">
+                    {% if profile.avatar %}
+                    <img class="dr-avatar--sm" src="{{ profile.avatar.url }}" alt="{{ profile.user.username }}" />
+                    {% else %}
+                    <img class="dr-avatar--sm" src="https://ui-avatars.com/api/?name={{ profile.user.get_full_name|urlencode }}&background=129e9a&color=ffffff" alt="{{ profile.user.username }}" />
+                    {% endif %}
+                    <div>
+                        <div class="dr-text-strong" style="color: inherit;">{{ profile.user.get_full_name }}</div>
+                        <div class="dr-text-subtle">{{ profile.headline|truncatewords:5 }}</div>
+                        <span class="dr-badge" style="margin-top: 4px; font-size: 10px;">{{ profile.competence_level }}</span>
+                    </div>
+                </a>
+                <button class="dr-btn dr-btn--tiny">
+                    <i class="fas fa-plus"></i>
+                </button>
+            </div>
+            {% empty %}
+            <p class="dr-text-subtle">No recommendations yet</p>
+            {% endfor %}
+            <a class="dr-link" href="#">Show more</a>
+        </div>
+
+        <!-- Badges & Achievements -->
+        <div class="dr-card">
+            <div class="dr-card__title">Badges & Achievements</div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+                {% for badge in profile_user.profile.badges.all %}
+                <div style="text-align: center; padding: 12px; background: var(--dr-teal-100); border-radius: 8px;">
+                    <i class="{{ badge.icon }}" style="font-size: 24px; color: var(--dr-orange-600);"></i>
+                    <div class="dr-text-subtle" style="font-size: 10px; margin-top: 4px;">{{ badge.name }}</div>
+                </div>
+                {% empty %}
+                <div style="grid-column: 1 / -1; text-align: center; padding: 16px;">
+                    <p class="dr-text-subtle">No badges earned yet</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </aside>
+</main>
+
+<!-- Image Gallery Lightbox -->
+<div class="dr-lightbox" id="imageLightbox">
+    <div class="dr-lightbox__overlay" onclick="closeLightbox()"></div>
+    <div class="dr-lightbox__content">
+        <button class="dr-lightbox__close" onclick="closeLightbox()" aria-label="Close">
+            <i class="fas fa-times"></i>
+        </button>
+        <button class="dr-lightbox__nav dr-lightbox__nav--prev" onclick="navigateGallery(-1)" aria-label="Previous">
+            <i class="fas fa-chevron-left"></i>
+        </button>
+        <button class="dr-lightbox__nav dr-lightbox__nav--next" onclick="navigateGallery(1)" aria-label="Next">
+            <i class="fas fa-chevron-right"></i>
+        </button>
+        <div class="dr-lightbox__image-container">
+            <img id="lightboxImage" src="" alt="Gallery image" />
+        </div>
+        <div class="dr-lightbox__info">
+            <div id="lightboxCaption" class="dr-lightbox__caption"></div>
+            <div id="lightboxCounter" class="dr-lightbox__counter"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Image Gallery Lightbox
+    let currentGallery = [];
+    let currentImageIndex = 0;
+
+    function openImageGallery(postId, startIndex) {
+        const imageContainer = document.getElementById('post-images-' + postId);
+        const imageElements = imageContainer.querySelectorAll('[data-image]');
+        
+        currentGallery = [];
+        imageElements.forEach(function(el) {
+            currentGallery.push({
+                url: el.getAttribute('data-image'),
+                caption: el.getAttribute('data-caption') || ''
+            });
+        });
+        
+        currentImageIndex = startIndex;
+        
+        const lightbox = document.getElementById('imageLightbox');
+        lightbox.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+        
+        updateLightboxImage();
+    }
+
+    function closeLightbox() {
+        const lightbox = document.getElementById('imageLightbox');
+        lightbox.classList.remove('is-open');
+        document.body.style.overflow = '';
+        currentGallery = [];
+        currentImageIndex = 0;
+    }
+
+    function navigateGallery(direction) {
+        currentImageIndex += direction;
+        
+        if (currentImageIndex < 0) {
+            currentImageIndex = currentGallery.length - 1;
+        } else if (currentImageIndex >= currentGallery.length) {
+            currentImageIndex = 0;
+        }
+        
+        updateLightboxImage();
+    }
+
+    function updateLightboxImage() {
+        const image = currentGallery[currentImageIndex];
+        const imgElement = document.getElementById('lightboxImage');
+        const captionElement = document.getElementById('lightboxCaption');
+        const counterElement = document.getElementById('lightboxCounter');
+        
+        imgElement.src = image.url;
+        
+        if (image.caption) {
+            captionElement.textContent = image.caption;
+            captionElement.style.display = 'block';
+        } else {
+            captionElement.style.display = 'none';
+        }
+        
+        counterElement.textContent = (currentImageIndex + 1) + ' / ' + currentGallery.length;
+        
+        const prevBtn = document.querySelector('.dr-lightbox__nav--prev');
+        const nextBtn = document.querySelector('.dr-lightbox__nav--next');
+        
+        if (currentGallery.length <= 1) {
+            // Hide navigation for single images
+            if (prevBtn) prevBtn.style.display = 'none';
+            if (nextBtn) nextBtn.style.display = 'none';
+        } else {
+            // Show navigation for multiple images
+            if (prevBtn) {
+                prevBtn.style.display = 'flex';
+                prevBtn.style.visibility = 'visible';
+                prevBtn.style.opacity = '1';
+            }
+            if (nextBtn) {
+                nextBtn.style.display = 'flex';
+                nextBtn.style.visibility = 'visible';
+                nextBtn.style.opacity = '1';
+            }
+        }
+    }
+
+    // Keyboard navigation
+    document.addEventListener('keydown', function(e) {
+        const lightbox = document.getElementById('imageLightbox');
+        if (lightbox.classList.contains('is-open')) {
+            if (e.key === 'Escape') {
+                closeLightbox();
+            } else if (e.key === 'ArrowLeft') {
+                navigateGallery(-1);
+            } else if (e.key === 'ArrowRight') {
+                navigateGallery(1);
+            }
+        }
+    });
+
+    // Touch/Swipe support
+    let touchStartX = 0;
+    let touchEndX = 0;
+
+    document.getElementById('imageLightbox').addEventListener('touchstart', function(e) {
+        touchStartX = e.changedTouches[0].screenX;
+    }, false);
+
+    document.getElementById('imageLightbox').addEventListener('touchend', function(e) {
+        touchEndX = e.changedTouches[0].screenX;
+        handleSwipe();
+    }, false);
+
+    function handleSwipe() {
+        const swipeThreshold = 50;
+        const diff = touchStartX - touchEndX;
+        
+        if (Math.abs(diff) > swipeThreshold) {
+            if (diff > 0) {
+                navigateGallery(1);
+            } else {
+                navigateGallery(-1);
+            }
+        }
+    }
+</script>
+{% endblock %}
+

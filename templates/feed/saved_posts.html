@@ -1,0 +1,789 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Saved Posts - DocRide Feed{% endblock %}
+
+{% block content %}
+<main class="dr-shell">
+    <!-- Left Rail - Quick Links -->
+    <aside class="dr-rail" id="leftRail">
+        <!-- Quick Actions -->
+        <nav class="dr-card dr-quick">
+            <a href="{% url 'feed:home' %}" class="dr-quick__link">
+                <span class="dr-quick__icon">
+                    <i class="fas fa-home"></i>
+                </span>
+                <span>Home Feed</span>
+            </a>
+            <a href="{% url 'feed:profile' user.username %}" class="dr-quick__link">
+                <span class="dr-quick__icon">
+                    <i class="fas fa-user"></i>
+                </span>
+                <span>My Profile</span>
+            </a>
+            <a href="#" class="dr-quick__link">
+                <span class="dr-quick__icon">
+                    <i class="fas fa-users"></i>
+                </span>
+                <span>My Network</span>
+            </a>
+            <a href="{% url 'feed:jobs' %}" class="dr-quick__link">
+                <span class="dr-quick__icon">
+                    <i class="fas fa-briefcase"></i>
+                </span>
+                <span>Jobs</span>
+            </a>
+        </nav>
+
+        <!-- Analytics -->
+        {% if user.is_authenticated %}
+        <div class="dr-card dr-analytics">
+            <div class="dr-card__title">Profile Stats</div>
+            <div class="dr-analytics__item">
+                <div class="dr-analytics__label">Saved Posts</div>
+                <div class="dr-analytics__value">{{ posts|length }}</div>
+            </div>
+            <div class="dr-analytics__item">
+                <div class="dr-analytics__label">Profile views</div>
+                <div class="dr-analytics__value">{{ user.profile.profile_views|default:0 }}</div>
+            </div>
+            <div class="dr-analytics__item">
+                <div class="dr-analytics__label">Connections</div>
+                <div class="dr-analytics__value">{{ user.profile.connections_count|default:0 }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Trending Topics -->
+        <div class="dr-card">
+            <div class="dr-card__title">Trending Topics</div>
+            <div class="dr-recent">
+                <a href="#" class="dr-recent__link">
+                    <span class="dr-hashtag">#</span>
+                    <span>SafetyFirst</span>
+                </a>
+                <a href="#" class="dr-recent__link">
+                    <span class="dr-hashtag">#</span>
+                    <span>ISO45001</span>
+                </a>
+                <a href="#" class="dr-recent__link">
+                    <span class="dr-hashtag">#</span>
+                    <span>WorkplaceSafety</span>
+                </a>
+                <a href="#" class="dr-recent__link">
+                    <span class="dr-hashtag">#</span>
+                    <span>HealthAndSafety</span>
+                </a>
+                <a href="#" class="dr-recent__link">
+                    <span class="dr-hashtag">#</span>
+                    <span>SafetyLeadership</span>
+                </a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Feed -->
+    <section class="dr-feed">
+        <!-- Page Header -->
+        <div class="dr-card" style="margin-bottom: 16px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <h1 style="color: var(--dr-ink-900); margin: 0 0 8px 0; font-size: 24px;">
+                        <i class="fas fa-bookmark" style="color: var(--dr-teal-600); margin-right: 12px;"></i>
+                        Saved Posts
+                    </h1>
+                    <p style="color: var(--dr-ink-600); margin: 0;">Posts you've saved for later reading</p>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="background: var(--dr-teal-100); color: var(--dr-teal-700); padding: 6px 12px; border-radius: 20px; font-size: 14px; font-weight: 600;">
+                        {{ posts|length }} posts
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Posts Feed -->
+        {% for post in posts %}
+        <article class="dr-card dr-post" data-post-id="{{ post.id }}" style="margin-bottom: 16px; background: white !important; color: #1f2937 !important; overflow: visible !important;">
+            <header class="dr-post__head" style="background: white !important; color: #1f2937 !important; overflow: visible !important;">
+                {% if post.author.profile.avatar %}
+                <img class="dr-avatar--sm" src="{{ post.author.profile.avatar.url }}" alt="{{ post.author.username }}" />
+                {% else %}
+                <img class="dr-avatar--sm" src="https://ui-avatars.com/api/?name={{ post.author.get_full_name|urlencode }}&background=129e9a&color=ffffff" alt="{{ post.author.username }}" />
+                {% endif %}
+                <div class="dr-post__meta">
+                    <div>
+                        <span class="dr-text-strong">{{ post.author.get_full_name }}</span>
+                        {% if post.author.profile.is_verified %}
+                        <i class="fas fa-check-circle" style="color: var(--dr-teal-700); font-size: 12px;"></i>
+                        {% endif %}
+                        <span class="dr-badge" style="margin-left: 8px;">{{ post.author.profile.competence_level }}</span>
+                        <span style="background: var(--dr-orange-100); color: var(--dr-orange-700); padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-left: 8px;">
+                            <i class="fas fa-bookmark"></i> Saved
+                        </span>
+                    </div>
+                    <div class="dr-text-subtle">{{ post.author.profile.headline|default:"Safety Professional" }} • {{ post.created_at|timesince }} ago</div>
+                </div>
+                {% if user.is_authenticated %}
+                <div class="dr-post-save-btn-container" style="position: relative !important; overflow: visible !important; padding: 12px 16px 12px 12px !important; margin: -4px -12px -4px 0 !important; z-index: 10 !important;">
+                    <button class="dr-post-save-btn dr-post-save-btn--saved" onclick="toggleSavePost({{ post.id }})" data-post-id="{{ post.id }}" data-saved="true" 
+                            style="display: flex !important; align-items: center !important; gap: 8px !important; padding: 10px 16px !important; 
+                                   background: linear-gradient(135deg, #ff7a1a, #ff6b00) !important; border: 2px solid #ff6b00 !important; 
+                                   border-radius: 25px !important; color: white !important; font-size: 14px !important; 
+                                   font-weight: 600 !important; cursor: pointer !important; transition: all 0.3s ease !important; 
+                                   position: relative !important; overflow: hidden !important; min-width: 90px !important; 
+                                   justify-content: center !important; box-shadow: 0 4px 15px rgba(255, 122, 26, 0.2) !important; outline: none !important; 
+                                   text-decoration: none !important; font-family: 'Inter', sans-serif !important;
+                                   isolation: isolate !important; contain: layout style paint !important; z-index: 999 !important;">
+                        <i class="fas fa-bookmark" style="font-size: 16px !important; color: white !important;"></i>
+                        <span class="dr-save-text" style="color: white !important;">Saved</span>
+                    </button>
+                </div>
+                {% endif %}
+            </header>
+            <div class="dr-post__body" style="background: white !important; color: #1f2937 !important;">
+                {{ post.content|linebreaks }}
+            </div>
+            
+            {% if post.images.all %}
+                {% if post.images.all.count == 1 %}
+                <figure class="dr-post__media" onclick="openImageGallery({{ post.id }}, 0)" style="cursor: pointer;">
+                    <img src="{{ post.images.first.image.url }}" alt="Post media" />
+                </figure>
+                {% elif post.images.all.count == 2 %}
+                <div class="dr-post__gallery grid-2">
+                    {% for image in post.images.all %}
+                    <img src="{{ image.image.url }}" alt="Post media" onclick="openImageGallery({{ post.id }}, {{ forloop.counter0 }})" style="cursor: pointer;" />
+                    {% endfor %}
+                </div>
+                {% elif post.images.all.count >= 3 %}
+                <div class="dr-post__gallery grid-3">
+                    {% for image in post.images.all|slice:":3" %}
+                    <img src="{{ image.image.url }}" alt="Post media" onclick="openImageGallery({{ post.id }}, {{ forloop.counter0 }})" style="cursor: pointer;" />
+                    {% endfor %}
+                </div>
+                {% if post.images.all.count > 3 %}
+                <div class="dr-text-subtle" style="margin-top: 8px; text-align: center; cursor: pointer;" onclick="openImageGallery({{ post.id }}, 3)">
+                    <i class="fas fa-images"></i> +{{ post.images.all.count|add:"-3" }} more images
+                </div>
+                {% endif %}
+                {% endif %}
+                
+                <!-- Hidden data for gallery -->
+                <div id="post-images-{{ post.id }}" style="display: none;">
+                    {% for image in post.images.all %}
+                    <span data-image="{{ image.image.url }}" data-caption="{{ image.caption }}"></span>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            
+            <footer class="dr-post__foot" style="background: white !important; color: #1f2937 !important;">
+                <div style="display: flex; align-items: center; gap: 16px;">
+                    <span class="dr-reaction-count" data-post-id="{{ post.id }}" data-type="likes">
+                        <i class="fas fa-thumbs-up" style="color: var(--dr-orange-600);"></i>
+                        {{ post.likes_count }} likes
+                    </span>
+                    <span class="dr-reaction-count" data-post-id="{{ post.id }}" data-type="comments">
+                        <i class="fas fa-comment" style="color: var(--dr-teal-600);"></i>
+                        {{ post.comments_count }} comments
+                    </span>
+                    <span class="dr-reaction-count">{{ post.shares_count }} shares</span>
+                </div>
+            </footer>
+            <div style="border-top: 1px solid var(--dr-ink-100); margin-top: 8px; padding-top: 8px;">
+                <div class="dr-reactions">
+                    <button class="dr-iconbtn like-btn" onclick="likePost({{ post.id }})" data-post-id="{{ post.id }}" aria-label="Like" style="{% if post.user_has_liked %}color: var(--dr-orange-600) !important;{% else %}color: var(--dr-teal-700) !important;{% endif %} background: transparent !important;">
+                        <i class="fas fa-thumbs-up"></i> Like
+                    </button>
+                    <button class="dr-iconbtn comment-btn" onclick="toggleComments({{ post.id }})" data-post-id="{{ post.id }}" aria-label="Comment" style="color: var(--dr-teal-700) !important; background: transparent !important;">
+                        <i class="fas fa-comment"></i> Comment
+                    </button>
+                    <button class="dr-iconbtn" aria-label="Share" style="color: var(--dr-teal-700) !important; background: transparent !important;">
+                        <i class="fas fa-share"></i> Share
+                    </button>
+                </div>
+                
+                <!-- Comments Section -->
+                <div class="dr-comments-section" id="comments-{{ post.id }}" style="display: none; margin-top: 12px; border-top: 1px solid var(--dr-ink-100); padding-top: 12px;">
+                    <!-- Comment Form -->
+                    {% if user.is_authenticated %}
+                    <div class="dr-comment-form">
+                        <form onsubmit="submitComment(event, {{ post.id }})" class="dr-comment-form-inner">
+                            <div style="display: flex; gap: 4px; align-items: flex-start;">
+                                <div class="dr-comment-avatar">
+                                    {% if user.profile.avatar %}
+                                    <img src="{{ user.profile.avatar.url }}" alt="{{ user.username }}" />
+                                    {% else %}
+                                    <img src="https://ui-avatars.com/api/?name={{ user.get_full_name|urlencode }}&background=129e9a&color=ffffff" alt="{{ user.username }}" />
+                                    {% endif %}
+                                </div>
+                                <div style="flex: 1; min-width: 0;">
+                                    <textarea 
+                                        name="content" 
+                                        class="dr-comment-textarea" 
+                                        placeholder="Write a comment..." 
+                                        rows="1"
+                                        required></textarea>
+                                </div>
+                                <button type="submit" class="dr-btn dr-btn--primary dr-btn--sm" style="margin-top: 0; align-self: flex-start;">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Comments List -->
+                    <div class="dr-comments-list" id="comments-list-{{ post.id }}">
+                        <!-- Top 3 comments will be loaded here -->
+                    </div>
+                    
+                    <!-- View All Comments Button -->
+                    <div id="view-all-comments-{{ post.id }}" style="display: none; margin-top: 8px;">
+                        <button class="dr-btn dr-btn--ghost dr-btn--sm" onclick="loadAllComments({{ post.id }})">
+                            View all comments
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </article>
+        {% empty %}
+        <div class="dr-card" style="text-align: center; padding: 60px 20px;">
+            <i class="fas fa-bookmark" style="font-size: 64px; color: var(--dr-ink-300); margin-bottom: 20px;"></i>
+            <h2 style="color: var(--dr-ink-700); margin-bottom: 12px;">No Saved Posts Yet</h2>
+            <p style="color: var(--dr-ink-500); margin-bottom: 24px; max-width: 400px; margin-left: auto; margin-right: auto;">
+                Posts you save will appear here. Start saving posts from your feed to build your collection of interesting content.
+            </p>
+            <a href="{% url 'feed:home' %}" class="dr-btn dr-btn--primary">
+                <i class="fas fa-home"></i> Go to Home Feed
+            </a>
+        </div>
+        {% endfor %}
+
+        <!-- Pagination -->
+        {% if posts.has_other_pages %}
+        <div class="dr-card" style="text-align: center; padding: 20px;">
+            <div class="pagination">
+                {% if posts.has_previous %}
+                    <a href="?page=1" class="dr-btn dr-btn--ghost dr-btn--sm">First</a>
+                    <a href="?page={{ posts.previous_page_number }}" class="dr-btn dr-btn--ghost dr-btn--sm">Previous</a>
+                {% endif %}
+                
+                <span style="margin: 0 16px; color: var(--dr-ink-600);">
+                    Page {{ posts.number }} of {{ posts.paginator.num_pages }}
+                </span>
+                
+                {% if posts.has_next %}
+                    <a href="?page={{ posts.next_page_number }}" class="dr-btn dr-btn--ghost dr-btn--sm">Next</a>
+                    <a href="?page={{ posts.paginator.num_pages }}" class="dr-btn dr-btn--ghost dr-btn--sm">Last</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Right Rail - Recommendations -->
+    <aside class="dr-rail" id="rightRail">
+        <!-- Similar Professionals -->
+        <div class="dr-card">
+            <div class="dr-card__title">People You May Know</div>
+            <div class="dr-rec">
+                <img class="dr-avatar--sm" src="https://ui-avatars.com/api/?name=John+Doe&background=129e9a&color=ffffff" alt="John Doe" />
+                <div>
+                    <div class="dr-text-strong">John Doe</div>
+                    <div class="dr-text-subtle">Safety Manager at ABC Corp</div>
+                    <span class="dr-badge" style="margin-top: 4px; font-size: 10px;">Safety Leader</span>
+                </div>
+                <button class="dr-btn dr-btn--tiny">
+                    <i class="fas fa-plus"></i>
+                </button>
+            </div>
+            <div class="dr-rec">
+                <img class="dr-avatar--sm" src="https://ui-avatars.com/api/?name=Jane+Smith&background=129e9a&color=ffffff" alt="Jane Smith" />
+                <div>
+                    <div class="dr-text-strong">Jane Smith</div>
+                    <div class="dr-text-subtle">HSE Coordinator</div>
+                    <span class="dr-badge" style="margin-top: 4px; font-size: 10px;">Safety Champion</span>
+                </div>
+                <button class="dr-btn dr-btn--tiny">
+                    <i class="fas fa-plus"></i>
+                </button>
+            </div>
+            <a class="dr-link" href="#">Show more</a>
+        </div>
+
+        <!-- Badges & Achievements -->
+        <div class="dr-card">
+            <div class="dr-card__title">Your Achievements</div>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+                <div style="text-align: center; padding: 12px; background: var(--dr-teal-100); border-radius: 8px;">
+                    <i class="fas fa-bookmark" style="font-size: 24px; color: var(--dr-orange-600);"></i>
+                    <div class="dr-text-subtle" style="font-size: 10px; margin-top: 4px;">Post Saver</div>
+                </div>
+                <div style="text-align: center; padding: 12px; background: var(--dr-teal-100); border-radius: 8px;">
+                    <i class="fas fa-thumbs-up" style="font-size: 24px; color: var(--dr-teal-700);"></i>
+                    <div class="dr-text-subtle" style="font-size: 10px; margin-top: 4px;">Engaged</div>
+                </div>
+                <div style="text-align: center; padding: 12px; background: var(--dr-teal-100); border-radius: 8px;">
+                    <i class="fas fa-comment" style="font-size: 24px; color: var(--dr-orange-600);"></i>
+                    <div class="dr-text-subtle" style="font-size: 10px; margin-top: 4px;">Active</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+</main>
+
+<!-- Image Gallery Lightbox -->
+<div class="dr-lightbox" id="imageLightbox">
+    <div class="dr-lightbox__overlay" onclick="closeLightbox()"></div>
+    <div class="dr-lightbox__content">
+        <button class="dr-lightbox__close" onclick="closeLightbox()" aria-label="Close">
+            <i class="fas fa-times"></i>
+        </button>
+        <button class="dr-lightbox__nav dr-lightbox__nav--prev" onclick="navigateGallery(-1)" aria-label="Previous">
+            <i class="fas fa-chevron-left"></i>
+        </button>
+        <button class="dr-lightbox__nav dr-lightbox__nav--next" onclick="navigateGallery(1)" aria-label="Next">
+            <i class="fas fa-chevron-right"></i>
+        </button>
+        <div class="dr-lightbox__image-container">
+            <img id="lightboxImage" src="" alt="Gallery image" />
+        </div>
+        <div class="dr-lightbox__info">
+            <div id="lightboxCaption" class="dr-lightbox__caption"></div>
+            <div id="lightboxCounter" class="dr-lightbox__counter"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Image Gallery Lightbox
+    let currentGallery = [];
+    let currentImageIndex = 0;
+
+    function openImageGallery(postId, startIndex) {
+        const imageContainer = document.getElementById('post-images-' + postId);
+        const imageElements = imageContainer.querySelectorAll('[data-image]');
+        
+        currentGallery = [];
+        imageElements.forEach(function(el) {
+            currentGallery.push({
+                url: el.getAttribute('data-image'),
+                caption: el.getAttribute('data-caption') || ''
+            });
+        });
+        
+        currentImageIndex = startIndex;
+        
+        const lightbox = document.getElementById('imageLightbox');
+        lightbox.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+        
+        updateLightboxImage();
+    }
+
+    function closeLightbox() {
+        const lightbox = document.getElementById('imageLightbox');
+        lightbox.classList.remove('is-open');
+        document.body.style.overflow = '';
+        currentGallery = [];
+        currentImageIndex = 0;
+    }
+
+    function navigateGallery(direction) {
+        currentImageIndex += direction;
+        
+        if (currentImageIndex < 0) {
+            currentImageIndex = currentGallery.length - 1;
+        } else if (currentImageIndex >= currentGallery.length) {
+            currentImageIndex = 0;
+        }
+        
+        updateLightboxImage();
+    }
+
+    function updateLightboxImage() {
+        const image = currentGallery[currentImageIndex];
+        const imgElement = document.getElementById('lightboxImage');
+        const captionElement = document.getElementById('lightboxCaption');
+        const counterElement = document.getElementById('lightboxCounter');
+        
+        imgElement.src = image.url;
+        
+        if (image.caption) {
+            captionElement.textContent = image.caption;
+            captionElement.style.display = 'block';
+        } else {
+            captionElement.style.display = 'none';
+        }
+        
+        counterElement.textContent = (currentImageIndex + 1) + ' / ' + currentGallery.length;
+        
+        const prevBtn = document.querySelector('.dr-lightbox__nav--prev');
+        const nextBtn = document.querySelector('.dr-lightbox__nav--next');
+        
+        if (currentGallery.length <= 1) {
+            if (prevBtn) prevBtn.style.display = 'none';
+            if (nextBtn) nextBtn.style.display = 'none';
+        } else {
+            if (prevBtn) {
+                prevBtn.style.display = 'flex';
+                prevBtn.style.visibility = 'visible';
+                prevBtn.style.opacity = '1';
+            }
+            if (nextBtn) {
+                nextBtn.style.display = 'flex';
+                nextBtn.style.visibility = 'visible';
+                nextBtn.style.opacity = '1';
+            }
+        }
+    }
+
+    // Keyboard navigation
+    document.addEventListener('keydown', function(e) {
+        const lightbox = document.getElementById('imageLightbox');
+        if (lightbox.classList.contains('is-open')) {
+            if (e.key === 'Escape') {
+                closeLightbox();
+            } else if (e.key === 'ArrowLeft') {
+                navigateGallery(-1);
+            } else if (e.key === 'ArrowRight') {
+                navigateGallery(1);
+            }
+        }
+    });
+
+    // Touch/Swipe support
+    let touchStartX = 0;
+    let touchEndX = 0;
+
+    document.getElementById('imageLightbox').addEventListener('touchstart', function(e) {
+        touchStartX = e.changedTouches[0].screenX;
+    }, false);
+
+    document.getElementById('imageLightbox').addEventListener('touchend', function(e) {
+        touchEndX = e.changedTouches[0].screenX;
+        handleSwipe();
+    }, false);
+
+    function handleSwipe() {
+        const swipeThreshold = 50;
+        const diff = touchStartX - touchEndX;
+        
+        if (Math.abs(diff) > swipeThreshold) {
+            if (diff > 0) {
+                navigateGallery(1);
+            } else {
+                navigateGallery(-1);
+            }
+        }
+    }
+
+    // Toggle Save/Unsave Post Function
+    function toggleSavePost(postId) {
+        const button = document.querySelector(`.dr-post-save-btn[data-post-id="${postId}"]`);
+        const isSaved = button.dataset.saved === 'true';
+        const csrfToken = getCookie('csrftoken');
+        
+        // Add changing animation
+        button.classList.add('dr-post-save-btn--changing');
+        
+        // Determine the endpoint and action
+        const endpoint = isSaved ? `/posts/${postId}/unsave/` : `/posts/${postId}/save/`;
+        
+        fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                if (isSaved) {
+                    // Remove the post from the page when unsaving
+                    const postElement = document.querySelector(`[data-post-id="${postId}"]`);
+                    if (postElement) {
+                        postElement.style.animation = 'fadeOut 0.3s ease-out';
+                        setTimeout(() => {
+                            postElement.remove();
+                            
+                            // Check if no posts left
+                            const remainingPosts = document.querySelectorAll('.dr-post');
+                            if (remainingPosts.length === 0) {
+                                location.reload(); // Reload to show empty state
+                            }
+                        }, 300);
+                    }
+                } else {
+                    // Update button state
+                    updateSaveButtonState(button, !isSaved);
+                }
+                
+                // Show success message
+                showMessage(data.message, 'success');
+            } else {
+                showMessage(data.error || 'Failed to update post. Please try again.', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('Failed to update post. Please try again.', 'error');
+        })
+        .finally(() => {
+            // Remove changing animation after a delay
+            setTimeout(() => {
+                button.classList.remove('dr-post-save-btn--changing');
+            }, 600);
+        });
+    }
+    
+    // Update Save Button State
+    function updateSaveButtonState(button, isSaved) {
+        const icon = button.querySelector('i');
+        const text = button.querySelector('.dr-save-text');
+        
+        if (isSaved) {
+            // Change to saved state
+            button.classList.add('dr-post-save-btn--saved');
+            button.dataset.saved = 'true';
+            text.textContent = 'Saved';
+            icon.className = 'fas fa-bookmark';
+        } else {
+            // Change to unsaved state
+            button.classList.remove('dr-post-save-btn--saved');
+            button.dataset.saved = 'false';
+            text.textContent = 'Save';
+            icon.className = 'fas fa-bookmark';
+        }
+    }
+
+    // Like Post Function
+    function likePost(postId) {
+        const csrfToken = getCookie('csrftoken');
+        
+        fetch(`/posts/${postId}/like/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update like count
+                const likeCountElement = document.querySelector(`[data-post-id="${postId}"][data-type="likes"]`);
+                if (likeCountElement) {
+                    likeCountElement.innerHTML = `<i class="fas fa-thumbs-up" style="color: var(--dr-orange-600);"></i> ${data.likes_count} likes`;
+                }
+                
+                // Update like button
+                const likeButton = document.querySelector(`[data-post-id="${postId}"].like-btn`);
+                if (likeButton) {
+                    if (data.liked) {
+                        likeButton.style.color = 'var(--dr-orange-600)';
+                    } else {
+                        likeButton.style.color = '';
+                    }
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+    }
+
+    // Comment Functions
+    function toggleComments(postId) {
+        const commentsSection = document.getElementById(`comments-${postId}`);
+        if (commentsSection.style.display === 'none') {
+            commentsSection.style.display = 'block';
+            // Load top 3 comments
+            loadComments(postId, 3);
+        } else {
+            commentsSection.style.display = 'none';
+        }
+    }
+
+    function loadComments(postId, limit = null) {
+        const url = limit ? `/posts/${postId}/comments/?limit=${limit}` : `/posts/${postId}/comments/`;
+        
+        fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const commentsList = document.getElementById(`comments-list-${postId}`);
+                commentsList.innerHTML = '';
+                
+                data.comments.forEach(comment => {
+                    addCommentToDOM(comment, commentsList);
+                });
+                
+                // Show/hide "View all comments" button
+                const viewAllButton = document.getElementById(`view-all-comments-${postId}`);
+                if (data.total_comments > data.comments.length) {
+                    viewAllButton.style.display = 'block';
+                } else {
+                    viewAllButton.style.display = 'none';
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error loading comments:', error);
+        });
+    }
+
+    function loadAllComments(postId) {
+        loadComments(postId);
+        const viewAllButton = document.getElementById(`view-all-comments-${postId}`);
+        viewAllButton.style.display = 'none';
+    }
+
+    function submitComment(event, postId) {
+        event.preventDefault();
+        
+        const form = event.target;
+        const content = form.querySelector('textarea[name="content"]').value.trim();
+        
+        if (!content) return;
+        
+        const csrfToken = getCookie('csrftoken');
+        
+        fetch(`/posts/${postId}/comment/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+            },
+            body: JSON.stringify({
+                content: content
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Clear the form
+                form.querySelector('textarea[name="content"]').value = '';
+                
+                // Add comment to DOM
+                const commentsList = document.getElementById(`comments-list-${postId}`);
+                addCommentToDOM(data.comment, commentsList);
+                
+                // Update comment count
+                updateCommentCount(postId, data.comments_count);
+            } else {
+                alert(data.error || 'Failed to post comment. Please try again.');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Failed to post comment. Please try again.');
+        });
+    }
+
+    function addCommentToDOM(comment, container) {
+        const commentElement = document.createElement('div');
+        commentElement.className = 'dr-comment';
+        commentElement.id = `comment-${comment.id}`;
+        
+        commentElement.innerHTML = `
+            <div class="dr-comment-header">
+                <div class="dr-comment-author">${comment.author_name}</div>
+                <div class="dr-comment-time">${comment.time_ago}</div>
+            </div>
+            <div class="dr-comment-content" id="comment-content-${comment.id}">
+                ${comment.content}
+            </div>
+        `;
+        
+        container.appendChild(commentElement);
+    }
+
+    function updateCommentCount(postId, count) {
+        const commentCountElement = document.querySelector(`[data-post-id="${postId}"][data-type="comments"]`);
+        if (commentCountElement) {
+            commentCountElement.innerHTML = `<i class="fas fa-comment" style="color: var(--dr-teal-600);"></i> ${count} comments`;
+        }
+    }
+
+    // Utility Functions
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Show message function (toast notification)
+    function showMessage(message, type) {
+        const toast = document.createElement('div');
+        toast.className = `dr-toast dr-toast--${type}`;
+        toast.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: ${type === 'success' ? '#d4edda' : '#f8d7da'};
+            color: ${type === 'success' ? '#155724' : '#721c24'};
+            border: 1px solid ${type === 'success' ? '#c3e6cb' : '#f5c6cb'};
+            border-radius: 8px;
+            padding: 12px 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 10000;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+        `;
+        toast.textContent = message;
+        
+        document.body.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.style.opacity = '1';
+            toast.style.transform = 'translateX(0)';
+        }, 100);
+        
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateX(100%)';
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 300);
+        }, 3000);
+    }
+
+    // Add CSS for fade out animation
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+        }
+    `;
+    document.head.appendChild(style);
+</script>
+{% endblock %}

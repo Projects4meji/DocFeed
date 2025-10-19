@@ -1,0 +1,673 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit Profile - DocRide Feed{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Profile Image Upload Styles */
+    .dr-image-upload {
+        position: relative;
+        cursor: pointer;
+        overflow: hidden;
+    }
+
+    .dr-image-upload input[type="file"] {
+        display: none;
+    }
+
+    .dr-image-upload__preview {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .dr-image-upload__overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(15, 110, 108, 0.8);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        color: white;
+    }
+
+    .dr-image-upload:hover .dr-image-upload__overlay {
+        opacity: 1;
+    }
+
+    /* Hide overlay when image is present */
+    .dr-image-upload.has-image .dr-image-upload__overlay {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    /* Show overlay on hover only when no image is present */
+    .dr-image-upload:not(.has-image):hover .dr-image-upload__overlay {
+        opacity: 1;
+    }
+
+    .dr-banner-upload {
+        position: relative;
+        height: 200px;
+        border-radius: 12px;
+        overflow: hidden;
+        cursor: pointer;
+        background: linear-gradient(135deg, var(--dr-teal-700), var(--dr-teal-500));
+    }
+
+    .dr-avatar-upload {
+        position: relative;
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        border: 4px solid var(--dr-white);
+        margin-top: -75px;
+        background: var(--dr-ink-100);
+        overflow: visible;
+    }
+
+    .dr-preview-banner {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .dr-preview-avatar {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+    .dr-upload-icon {
+        font-size: 32px;
+        margin-bottom: 8px;
+    }
+
+    .dr-upload-text {
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .dr-remove-image {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: rgba(255, 122, 26, 0.9);
+        color: white;
+        border: none;
+        cursor: pointer;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 999;
+        transition: all 0.2s ease;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Specific styling for avatar remove button */
+    .dr-avatar-upload .dr-remove-image {
+        top: 8px;
+        right: 8px;
+        width: 24px;
+        height: 24px;
+        background: #dc3545;
+        border: 2px solid white;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        font-size: 12px;
+    }
+
+    .dr-remove-image:hover {
+        background: var(--dr-orange-600);
+        transform: scale(1.1);
+    }
+
+    /* Specific hover for avatar remove button */
+    .dr-avatar-upload .dr-remove-image:hover {
+        background: #c82333;
+        transform: scale(1.1);
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .dr-image-upload:hover .dr-remove-image {
+        display: flex;
+    }
+
+    .has-image .dr-remove-image {
+        display: flex;
+        opacity: 0.8;
+    }
+
+    .has-image .dr-remove-image:hover {
+        opacity: 1;
+        transform: scale(1.1);
+    }
+
+    /* Make avatar remove button always visible when image is present */
+    .dr-avatar-upload.has-image .dr-remove-image {
+        display: flex !important;
+        opacity: 0.8;
+    }
+
+    .dr-avatar-upload.has-image .dr-remove-image:hover {
+        opacity: 1;
+        transform: scale(1.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="dr-shell">
+    <!-- Left Rail - Quick Links -->
+    <aside class="dr-rail" id="leftRail">
+        <div class="dr-card dr-quick">
+            <a href="{% url 'feed:profile' user.username %}" class="dr-quick__link">
+                <span class="dr-quick__icon">
+                    <i class="fas fa-arrow-left"></i>
+                </span>
+                <span>Back to Profile</span>
+            </a>
+            <a href="{% url 'feed:home' %}" class="dr-quick__link">
+                <span class="dr-quick__icon">
+                    <i class="fas fa-home"></i>
+                </span>
+                <span>Back to Feed</span>
+            </a>
+        </div>
+
+        <!-- Edit Sections -->
+        <div class="dr-card">
+            <div class="dr-card__title">Edit Sections</div>
+            <div class="dr-quick">
+                <a href="#profile-images" class="dr-quick__link">
+                    <span class="dr-quick__icon">
+                        <i class="fas fa-image"></i>
+                    </span>
+                    <span>Profile Images</span>
+                </a>
+                <a href="#basic-info" class="dr-quick__link">
+                    <span class="dr-quick__icon">
+                        <i class="fas fa-user"></i>
+                    </span>
+                    <span>Basic Info</span>
+                </a>
+                <a href="#professional" class="dr-quick__link">
+                    <span class="dr-quick__icon">
+                        <i class="fas fa-briefcase"></i>
+                    </span>
+                    <span>Professional</span>
+                </a>
+                <a href="#skills" class="dr-quick__link">
+                    <span class="dr-quick__icon">
+                        <i class="fas fa-tools"></i>
+                    </span>
+                    <span>Skills</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Tips -->
+        <div class="dr-card">
+            <div class="dr-card__title">Profile Tips</div>
+            <div style="display: grid; gap: 12px;">
+                <div style="padding: 10px; background: var(--dr-teal-100); border-radius: 8px; border-left: 3px solid var(--dr-teal-700);">
+                    <div class="dr-text-strong" style="margin-bottom: 4px; font-size: 13px;">
+                        <i class="fas fa-lightbulb" style="color: var(--dr-orange-600);"></i> Complete Profile
+                    </div>
+                    <p class="dr-text-subtle" style="margin: 0; font-size: 12px;">
+                        Complete profiles get 40% more views
+                    </p>
+                </div>
+                <div style="padding: 10px; background: var(--dr-teal-100); border-radius: 8px; border-left: 3px solid var(--dr-teal-700);">
+                    <div class="dr-text-strong" style="margin-bottom: 4px; font-size: 13px;">
+                        <i class="fas fa-camera" style="color: var(--dr-orange-600);"></i> Professional Photo
+                    </div>
+                    <p class="dr-text-subtle" style="margin: 0; font-size: 12px;">
+                        Use a clear, professional photo
+                    </p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content - Edit Form -->
+    <section class="dr-feed">
+        <h2 style="color: var(--dr-ink-900); margin-bottom: 24px;">
+            <i class="fas fa-edit"></i> Edit Your Profile
+        </h2>
+
+        {% if messages %}
+        <div style="margin-bottom: 20px;" id="messagesContainer">
+            {% for message in messages %}
+            <div class="message-alert" style="padding: 14px 18px; border-radius: 10px; margin-bottom: 12px; position: relative; {% if message.tags == 'success' %}background: #d4edda; color: #155724; border-left: 4px solid #28a745;{% elif message.tags == 'error' or message.tags == 'danger' %}background: #f8d7da; color: #721c24; border-left: 4px solid #dc3545;{% elif message.tags == 'warning' %}background: #fff3cd; color: #856404; border-left: 4px solid #ffc107;{% else %}background: #d1ecf1; color: #0c5460; border-left: 4px solid #17a2b8;{% endif %}" data-message-id="{{ forloop.counter }}">
+                <button type="button" onclick="dismissMessage(this)" style="position: absolute; top: 8px; right: 12px; background: none; border: none; color: inherit; opacity: 0.7; cursor: pointer; font-size: 16px; padding: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;">
+                    <i class="fas fa-times"></i>
+                </button>
+                <i class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'error' or message.tags == 'danger' %}fa-exclamation-circle{% elif message.tags == 'warning' %}fa-exclamation-triangle{% else %}fa-info-circle{% endif %}" style="margin-right: 8px;"></i>
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" id="editProfileForm">
+            {% csrf_token %}
+
+            <!-- Profile Images Section -->
+            <div class="dr-card" id="profile-images" style="margin-bottom: 20px;">
+                <div class="dr-card__title">
+                    <i class="fas fa-image"></i> Profile Images
+                </div>
+
+                <!-- Banner Upload -->
+                <div style="margin-bottom: 24px;">
+                    <label class="dr-form__label" style="margin-bottom: 8px; display: block;">
+                        Cover Banner
+                        <span class="dr-text-subtle" style="font-weight: 400;">(Recommended: 1200x200px)</span>
+                    </label>
+                    <div class="dr-image-upload dr-banner-upload {% if user.profile.banner %}has-image{% endif %}" onclick="document.getElementById('bannerInput').click()">
+                        <input type="file" id="bannerInput" name="banner" accept="image/*" onchange="previewImage(this, 'bannerPreview')" />
+                        {% if user.profile.banner %}
+                        <img id="bannerPreview" src="{{ user.profile.banner.url }}" class="dr-preview-banner" alt="Banner" style="width: 100%; height: 100%; object-fit: cover;" />
+                        {% else %}
+                        <img id="bannerPreview" src="" class="dr-preview-banner" alt="Banner" style="display: none; width: 100%; height: 100%; object-fit: cover;" />
+                        <div id="bannerPlaceholder" style="display: flex; align-items: center; justify-content: center; height: 100%; background: linear-gradient(135deg, rgba(15,110,108,.9), rgba(18,158,154,.9)), url('https://images.unsplash.com/photo-1521737604893-d14cc237f11d?q=80&w=1200&auto=format&fit=crop'); background-size: cover;">
+                            <div style="text-align: center; color: white;">
+                                <i class="fas fa-camera dr-upload-icon"></i>
+                                <div class="dr-upload-text">Click to upload banner</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        <div class="dr-image-upload__overlay">
+                            <i class="fas fa-camera dr-upload-icon"></i>
+                            <span class="dr-upload-text">Change Banner</span>
+                        </div>
+                        <button type="button" class="dr-remove-image" onclick="event.stopPropagation(); removeImage('bannerInput', 'bannerPreview')" title="Remove banner">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Avatar Upload -->
+                <div>
+                    <div class="dr-image-upload dr-avatar-upload has-image" onclick="document.getElementById('avatarInput').click()">
+                        <input type="file" id="avatarInput" name="avatar" accept="image/*" onchange="previewImage(this, 'avatarPreview')" />
+                        {% if user.profile.avatar %}
+                        <img id="avatarPreview" src="{{ user.profile.avatar.url }}" class="dr-preview-avatar" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" />
+                        {% else %}
+                        <img id="avatarPreview" src="https://ui-avatars.com/api/?name={{ user.get_full_name|urlencode }}&background=129e9a&color=ffffff&size=150" class="dr-preview-avatar" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" />
+                        {% endif %}
+                        <div class="dr-image-upload__overlay">
+                            <i class="fas fa-camera dr-upload-icon"></i>
+                            <span class="dr-upload-text">Change Photo</span>
+                        </div>
+                        <button type="button" class="dr-remove-image" onclick="event.stopPropagation(); removeImage('avatarInput', 'avatarPreview')" title="Remove photo">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Basic Info Section -->
+            <div class="dr-card" id="basic-info" style="margin-bottom: 20px;">
+                <div class="dr-card__title">
+                    <i class="fas fa-user"></i> Basic Information
+                </div>
+                <div class="dr-form">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div class="dr-form__group">
+                            <label class="dr-form__label">First Name *</label>
+                            <input type="text" name="first_name" class="dr-form__input" value="{{ user.first_name }}" required />
+                        </div>
+                        <div class="dr-form__group">
+                            <label class="dr-form__label">Last Name *</label>
+                            <input type="text" name="last_name" class="dr-form__input" value="{{ user.last_name }}" required />
+                        </div>
+                    </div>
+                    <div class="dr-form__group">
+                        <label class="dr-form__label">Email Address</label>
+                        <input type="email" name="email" class="dr-form__input" value="{{ user.email }}" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Professional Info Section -->
+            <div class="dr-card" id="professional" style="margin-bottom: 20px;">
+                <div class="dr-card__title">
+                    <i class="fas fa-briefcase"></i> Professional Information
+                </div>
+                <div class="dr-form">
+                    <div class="dr-form__group">
+                        <label class="dr-form__label">Professional Headline</label>
+                        <input type="text" name="headline" class="dr-form__input" placeholder="e.g., Senior Safety Manager | ISO 45001 Expert" value="{{ user.profile.headline }}" maxlength="200" />
+                        <p class="dr-text-subtle" style="margin-top: 4px; font-size: 12px;">This appears under your name on your profile</p>
+                    </div>
+                    <div class="dr-form__group">
+                        <label class="dr-form__label">Bio / About</label>
+                        <textarea name="bio" class="dr-form__textarea" placeholder="Tell others about your experience, expertise, and what you're passionate about..." rows="5">{{ user.profile.bio }}</textarea>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div class="dr-form__group">
+                            <label class="dr-form__label">Location</label>
+                            <input type="text" name="location" class="dr-form__input" placeholder="City, Country" value="{{ user.profile.location }}" />
+                        </div>
+                        <div class="dr-form__group">
+                            <label class="dr-form__label">Company Name</label>
+                            <input type="text" name="company_name" class="dr-form__input" placeholder="Your current company" value="{{ user.profile.company_name }}" />
+                        </div>
+                    </div>
+                    <div class="dr-form__group">
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600;">
+                            <input type="checkbox" name="is_business_admin" {% if user.profile.is_business_admin %}checked{% endif %} />
+                            I am a business admin (can post jobs)
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Skills Section -->
+            <div class="dr-card" id="skills" style="margin-bottom: 20px;">
+                <div class="dr-card__title">
+                    <i class="fas fa-tools"></i> Skills & Expertise
+                </div>
+                <div class="dr-form">
+                    <div class="dr-form__group">
+                        <label class="dr-form__label">Skills (comma-separated)</label>
+                        <input type="text" name="skills" class="dr-form__input" placeholder="e.g., ISO 45001, Risk Assessment, Safety Auditing, Emergency Response" value="{% for skill in user.profile.skills.all %}{{ skill.name }}{% if not forloop.last %}, {% endif %}{% endfor %}" />
+                        <p class="dr-text-subtle" style="margin-top: 4px; font-size: 12px;">Separate each skill with a comma</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Social Links Section -->
+            <div class="dr-card" style="margin-bottom: 20px;">
+                <div class="dr-card__title">
+                    <i class="fas fa-link"></i> Social Links
+                </div>
+                <div class="dr-form">
+                    <div class="dr-form__group">
+                        <label class="dr-form__label">
+                            <i class="fab fa-linkedin" style="color: #0077b5;"></i> LinkedIn URL
+                        </label>
+                        <input type="url" name="linkedin_url" class="dr-form__input" placeholder="https://linkedin.com/in/yourprofile" value="{{ user.profile.linkedin_url }}" />
+                    </div>
+                    <div class="dr-form__group">
+                        <label class="dr-form__label">
+                            <i class="fab fa-twitter" style="color: #1da1f2;"></i> Twitter URL
+                        </label>
+                        <input type="url" name="twitter_url" class="dr-form__input" placeholder="https://twitter.com/yourhandle" value="{{ user.profile.twitter_url }}" />
+                    </div>
+                    <div class="dr-form__group">
+                        <label class="dr-form__label">
+                            <i class="fas fa-globe" style="color: var(--dr-teal-700);"></i> Website URL
+                        </label>
+                        <input type="url" name="website_url" class="dr-form__input" placeholder="https://yourwebsite.com" value="{{ user.profile.website_url }}" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="dr-card" style="background: linear-gradient(135deg, var(--dr-teal-100), #fff);">
+                <div style="display: flex; gap: 12px; justify-content: flex-end; align-items: center;">
+                    <a href="{% url 'feed:profile' user.username %}" class="dr-btn dr-btn--ghost">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                    <button type="submit" class="dr-btn dr-btn--primary">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <!-- Right Rail - Preview -->
+    <aside class="dr-rail" id="rightRail">
+        <div class="dr-card">
+            <div class="dr-card__title">Profile Preview</div>
+            <div style="text-align: center;">
+                <div style="width: 80px; height: 80px; margin: 0 auto 12px; border-radius: 50%; overflow: hidden; border: 3px solid var(--dr-teal-500);">
+                    {% if user.profile.avatar %}
+                    <img src="{{ user.profile.avatar.url }}" alt="{{ user.username }}" style="width: 100%; height: 100%; object-fit: cover;" />
+                    {% else %}
+                    <img src="https://ui-avatars.com/api/?name={{ user.get_full_name|urlencode }}&background=129e9a&color=ffffff" alt="{{ user.username }}" style="width: 100%; height: 100%;" />
+                    {% endif %}
+                </div>
+                <div class="dr-text-strong" style="font-size: 16px; margin-bottom: 4px;">{{ user.get_full_name }}</div>
+                <div class="dr-text-subtle" style="font-size: 13px; margin-bottom: 8px;">{{ user.profile.headline|default:"Professional Headline" }}</div>
+                <span class="dr-badge dr-badge--orange">{{ user.profile.competence_level }}</span>
+            </div>
+        </div>
+
+        <div class="dr-card">
+            <div class="dr-card__title">Profile Strength</div>
+            <div style="margin-bottom: 12px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <span class="dr-text-subtle" style="font-size: 13px;">Completeness</span>
+                    <span class="dr-text-strong" style="color: var(--dr-teal-700);">
+                        {% if user.profile.avatar and user.profile.headline and user.profile.bio %}90%{% elif user.profile.headline or user.profile.bio %}60%{% else %}30%{% endif %}
+                    </span>
+                </div>
+                <div style="height: 8px; background: var(--dr-ink-100); border-radius: 10px; overflow: hidden;">
+                    <div style="height: 100%; background: linear-gradient(90deg, var(--dr-teal-700), var(--dr-teal-500)); width: {% if user.profile.avatar and user.profile.headline and user.profile.bio %}90%{% elif user.profile.headline or user.profile.bio %}60%{% else %}30%{% endif %}; transition: width 0.3s ease;"></div>
+                </div>
+            </div>
+            <p class="dr-text-subtle" style="font-size: 12px;">
+                Complete your profile to increase visibility and opportunities!
+            </p>
+        </div>
+    </aside>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Message handling functions
+    function dismissMessage(button) {
+        const messageDiv = button.closest('.message-alert');
+        messageDiv.style.animation = 'slideOut 0.3s ease-in';
+        setTimeout(() => {
+            messageDiv.remove();
+            
+            // Check if all messages are dismissed
+            const container = document.getElementById('messagesContainer');
+            if (container && container.children.length === 0) {
+                container.remove();
+            }
+        }, 300);
+    }
+
+    // Auto-hide messages after 5 seconds
+    function autoHideMessages() {
+        const messages = document.querySelectorAll('.message-alert');
+        messages.forEach((message, index) => {
+            setTimeout(() => {
+                if (message.parentNode) {
+                    message.style.animation = 'slideOut 0.3s ease-in';
+                    setTimeout(() => {
+                        message.remove();
+                        
+                        // Check if all messages are dismissed
+                        const container = document.getElementById('messagesContainer');
+                        if (container && container.children.length === 0) {
+                            container.remove();
+                        }
+                    }, 300);
+                }
+            }, (index + 1) * 5000); // Stagger the hiding by 5 seconds each
+        });
+    }
+
+    // Auto-crop and preview image
+    function previewImage(input, previewId) {
+        const file = input.files[0];
+        
+        if (file) {
+            const imageType = previewId === 'bannerPreview' ? 'banner' : 'avatar';
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                autoCropImage(e.target.result, imageType, input, previewId);
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    // Automatically crop and resize image
+    function autoCropImage(imageSrc, imageType, input, previewId) {
+        const preview = document.getElementById(previewId);
+        const img = new Image();
+        
+        img.onload = function() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Set output dimensions based on type
+            if (imageType === 'banner') {
+                canvas.width = 1200;
+                canvas.height = 200;
+            } else {
+                canvas.width = 400;
+                canvas.height = 400;
+            }
+            
+            // Calculate scaling to cover the canvas
+            const scale = Math.max(
+                canvas.width / img.width,
+                canvas.height / img.height
+            );
+            
+            // Calculate dimensions
+            const scaledWidth = img.width * scale;
+            const scaledHeight = img.height * scale;
+            
+            // Center the image
+            const x = (canvas.width - scaledWidth) / 2;
+            const y = (canvas.height - scaledHeight) / 2;
+            
+            // Draw the image
+            ctx.drawImage(img, x, y, scaledWidth, scaledHeight);
+            
+            // Convert to blob and update preview
+            canvas.toBlob(function(blob) {
+                const url = URL.createObjectURL(blob);
+                preview.src = url;
+                preview.style.display = 'block';
+                preview.style.objectFit = 'cover';
+                
+                // Update file input with cropped image
+                const timestamp = Date.now();
+                const fileName = imageType === 'banner' ? `banner_${timestamp}.jpg` : `avatar_${timestamp}.jpg`;
+                const file = new File([blob], fileName, { type: 'image/jpeg' });
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                input.files = dataTransfer.files;
+                
+                // Hide placeholder
+                const parent = input.closest('.dr-image-upload');
+                const placeholder = imageType === 'banner' ? 
+                    document.getElementById('bannerPlaceholder') : 
+                    parent.querySelector('.dr-upload-icon')?.parentElement;
+                if (placeholder && placeholder.style) {
+                    placeholder.style.display = 'none';
+                }
+                
+                // Add has-image class to hide overlay
+                parent.classList.add('has-image');
+            }, 'image/jpeg', 0.92);
+        };
+        
+        img.src = imageSrc;
+    }
+
+    // Remove image
+    function removeImage(inputId, previewId) {
+        const input = document.getElementById(inputId);
+        const preview = document.getElementById(previewId);
+        const parent = input.closest('.dr-image-upload');
+        
+        input.value = '';
+        
+        if (inputId === 'bannerInput') {
+            preview.style.display = 'none';
+            const placeholder = document.getElementById('bannerPlaceholder');
+            if (placeholder) {
+                placeholder.style.display = 'flex';
+            }
+        } else {
+            preview.src = 'https://ui-avatars.com/api/?name={{ user.get_full_name|urlencode }}&background=129e9a&color=ffffff&size=150';
+        }
+        
+        // Remove has-image class to show overlay again
+        parent.classList.remove('has-image');
+    }
+
+    // Form validation
+    document.addEventListener('DOMContentLoaded', function() {
+        // Auto-hide messages after page load
+        autoHideMessages();
+        
+        const form = document.getElementById('editProfileForm');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                const firstName = document.querySelector('input[name="first_name"]').value.trim();
+                const lastName = document.querySelector('input[name="last_name"]').value.trim();
+                
+                if (!firstName || !lastName) {
+                    e.preventDefault();
+                    alert('Please provide both first and last name.');
+                    return false;
+                }
+            });
+        }
+
+        // Smooth scroll to sections
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    });
+
+    // Add CSS animations for message hiding
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+                max-height: 100px;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+                max-height: 0;
+                margin-bottom: 0;
+                padding: 0;
+            }
+        }
+        
+        .message-alert {
+            transition: all 0.3s ease;
+        }
+    `;
+    document.head.appendChild(style);
+</script>
+{% endblock %}
+

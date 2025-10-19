@@ -1,0 +1,17 @@
+# Core Django framework
+Django==5.2.6
+
+# Image processing for user uploads and media handling
+Pillow==11.3.0
+
+# Required Django dependencies (installed automatically but pinned for reproducibility)
+asgiref==3.9.2
+sqlparse==0.5.3
+tzdata==2025.2
+
+# Additional useful packages for development (optional)
+# Uncomment if needed:
+# python-decouple==3.8  # For environment variables
+# psycopg2-binary==2.9.9  # PostgreSQL adapter (if switching from SQLite)
+# whitenoise==6.6.0  # For serving static files in production
+

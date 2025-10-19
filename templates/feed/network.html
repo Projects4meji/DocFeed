@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Network - DocRide Feed{% endblock %}
+
+{% block content %}
+<main class="dr-shell">
+    <!-- Left Rail - Network Stats -->
+    <aside class="dr-rail" id="leftRail">
+        <div class="dr-card">
+            <div class="dr-card__title">Network Stats</div>
+            <div class="dr-analytics">
+                <div class="dr-analytics__item">
+                    <div class="dr-analytics__label">Connections</div>
+                    <div class="dr-analytics__value">{{ connections.count }}</div>
+                </div>
+                <div class="dr-analytics__item">
+                    <div class="dr-analytics__label">Pending Requests</div>
+                    <div class="dr-analytics__value">{{ pending_requests.count }}</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <section class="dr-feed">
+        <h2 style="color: var(--dr-ink-900); margin-bottom: 16px;">
+            <i class="fas fa-users"></i> My Network
+        </h2>
+
+        <!-- Pending Requests -->
+        {% if pending_requests %}
+        <div class="dr-card">
+            <div class="dr-card__title">Connection Requests</div>
+            {% for request in pending_requests %}
+            <div class="dr-rec" style="padding: 12px 0;">
+                {% if request.from_user.profile.avatar %}
+                <img class="dr-avatar--sm" src="{{ request.from_user.profile.avatar.url }}" alt="{{ request.from_user.username }}" />
+                {% else %}
+                <img class="dr-avatar--sm" src="https://ui-avatars.com/api/?name={{ request.from_user.get_full_name|urlencode }}&background=129e9a&color=ffffff" alt="{{ request.from_user.username }}" />
+                {% endif %}
+                <div style="flex: 1;">
+                    <div class="dr-text-strong">{{ request.from_user.get_full_name }}</div>
+                    <div class="dr-text-subtle">{{ request.from_user.profile.headline|truncatewords:10 }}</div>
+                    <span class="dr-badge" style="margin-top: 4px; font-size: 10px;">{{ request.from_user.profile.competence_level }}</span>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button class="dr-btn dr-btn--primary" style="padding: 6px 12px;">Accept</button>
+                    <button class="dr-btn dr-btn--ghost" style="padding: 6px 12px;">Ignore</button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Connections -->
+        <div class="dr-card">
+            <div class="dr-card__title">My Connections ({{ connections.count }})</div>
+            {% for connection in connections %}
+            {% if connection.from_user == user %}
+                {% with other_user=connection.to_user %}
+                <div class="dr-rec">
+                    {% if other_user.profile.avatar %}
+                    <img class="dr-avatar--sm" src="{{ other_user.profile.avatar.url }}" alt="{{ other_user.username }}" />
+                    {% else %}
+                    <img class="dr-avatar--sm" src="https://ui-avatars.com/api/?name={{ other_user.get_full_name|urlencode }}&background=129e9a&color=ffffff" alt="{{ other_user.username }}" />
+                    {% endif %}
+                    <div>
+                        <div class="dr-text-strong">{{ other_user.get_full_name }}</div>
+                        <div class="dr-text-subtle">{{ other_user.profile.headline|truncatewords:10 }}</div>
+                        <span class="dr-badge" style="margin-top: 4px; font-size: 10px;">{{ other_user.profile.competence_level }}</span>
+                    </div>
+                    <a href="{% url 'feed:profile' other_user.username %}" class="dr-btn dr-btn--ghost" style="padding: 6px 12px;">View</a>
+                </div>
+                {% endwith %}
+            {% else %}
+                {% with other_user=connection.from_user %}
+                <div class="dr-rec">
+                    {% if other_user.profile.avatar %}
+                    <img class="dr-avatar--sm" src="{{ other_user.profile.avatar.url }}" alt="{{ other_user.username }}" />
+                    {% else %}
+                    <img class="dr-avatar--sm" src="https://ui-avatars.com/api/?name={{ other_user.get_full_name|urlencode }}&background=129e9a&color=ffffff" alt="{{ other_user.username }}" />
+                    {% endif %}
+                    <div>
+                        <div class="dr-text-strong">{{ other_user.get_full_name }}</div>
+                        <div class="dr-text-subtle">{{ other_user.profile.headline|truncatewords:10 }}</div>
+                        <span class="dr-badge" style="margin-top: 4px; font-size: 10px;">{{ other_user.profile.competence_level }}</span>
+                    </div>
+                    <a href="{% url 'feed:profile' other_user.username %}" class="dr-btn dr-btn--ghost" style="padding: 6px 12px;">View</a>
+                </div>
+                {% endwith %}
+            {% endif %}
+            {% empty %}
+            <p class="dr-text-subtle">You don't have any connections yet. Start building your network!</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Right Rail - Suggestions -->
+    <aside class="dr-rail" id="rightRail">
+        <div class="dr-card">
+            <div class="dr-card__title">People You May Know</div>
+            {% for profile in suggested %}
+            <div class="dr-rec">
+                {% if profile.avatar %}
+                <img class="dr-avatar--sm" src="{{ profile.avatar.url }}" alt="{{ profile.user.username }}" />
+                {% else %}
+                <img class="dr-avatar--sm" src="https://ui-avatars.com/api/?name={{ profile.user.get_full_name|urlencode }}&background=129e9a&color=ffffff" alt="{{ profile.user.username }}" />
+                {% endif %}
+                <div>
+                    <div class="dr-text-strong">{{ profile.user.get_full_name }}</div>
+                    <div class="dr-text-subtle">{{ profile.headline|truncatewords:5 }}</div>
+                    <span class="dr-badge" style="margin-top: 4px; font-size: 10px;">{{ profile.competence_level }}</span>
+                </div>
+                <a href="{% url 'feed:send_connection_request' profile.user.username %}" class="dr-btn dr-btn--tiny">
+                    <i class="fas fa-plus"></i>
+                </a>
+            </div>
+            {% empty %}
+            <p class="dr-text-subtle">No suggestions available</p>
+            {% endfor %}
+        </div>
+    </aside>
+</main>
+{% endblock %}
+

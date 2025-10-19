@@ -1,0 +1,262 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Learning - DocRide Feed{% endblock %}
+
+{% block content %}
+<main class="dr-shell">
+    <aside class="dr-rail" id="leftRail">
+        <div class="dr-card dr-quick">
+            <a href="{% url 'feed:home' %}" class="dr-quick__link">
+                <span class="dr-quick__icon">
+                    <i class="fas fa-arrow-left"></i>
+                </span>
+                <span>Back to Feed</span>
+            </a>
+        </div>
+
+        <!-- Competence Level Card -->
+        <div class="dr-card">
+            <div class="dr-card__title">Your Competence Level</div>
+            <div style="text-align: center; padding: 20px;">
+                <div style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--dr-teal-500), var(--dr-orange-500)); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; color: white; font-size: 24px; font-weight: 600;">
+                    {% if competence_level == 'Safety Guru' %}
+                        <i class="fas fa-crown"></i>
+                    {% elif competence_level == 'Safety Leader' %}
+                        <i class="fas fa-medal"></i>
+                    {% elif competence_level == 'Safety Champion' %}
+                        <i class="fas fa-star"></i>
+                    {% elif competence_level == 'Rising Star' %}
+                        <i class="fas fa-rocket"></i>
+                    {% else %}
+                        <i class="fas fa-seedling"></i>
+                    {% endif %}
+                </div>
+                <h3 style="color: var(--dr-ink-900); margin-bottom: 8px;">{{ competence_level }}</h3>
+                <p class="dr-text-subtle" style="margin-bottom: 16px;">{{ courses_completed }} course{{ courses_completed|pluralize }} completed</p>
+                
+                {% if next_level %}
+                <div style="background: var(--dr-teal-100); padding: 12px; border-radius: 8px; margin-top: 16px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                        <span class="dr-text-sm">Progress to {{ next_level }}</span>
+                        <span class="dr-text-sm">50%</span>
+                    </div>
+                    <div style="width: 100%; height: 6px; background: var(--dr-ink-200); border-radius: 3px; overflow: hidden;">
+                        <div style="width: 50%; height: 100%; background: linear-gradient(90deg, var(--dr-teal-500), var(--dr-orange-500));"></div>
+                    </div>
+                </div>
+                {% else %}
+                <div style="background: var(--dr-orange-100); padding: 12px; border-radius: 8px; margin-top: 16px; text-align: center;">
+                    <i class="fas fa-crown" style="color: var(--dr-orange-600); margin-bottom: 8px; display: block; font-size: 20px;"></i>
+                    <span class="dr-text-sm" style="color: var(--dr-orange-700);">Master Level Achieved!</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="dr-card">
+            <div class="dr-card__title">Learning Progress</div>
+            <div style="display: grid; gap: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span class="dr-text-subtle">Completed</span>
+                    <span class="dr-text-strong">{{ completed_modules|length }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span class="dr-text-subtle">In Progress</span>
+                    <span class="dr-text-strong">{{ in_progress_modules|length }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span class="dr-text-subtle">Certifications</span>
+                    <span class="dr-text-strong">{{ user_profile.certifications_earned }}</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <section class="dr-feed">
+        <!-- Header Section -->
+        <div class="dr-card">
+            <div style="padding: 24px; text-align: center;">
+                <h1 style="color: var(--dr-ink-900); margin-bottom: 8px; font-size: 28px;">
+                    <i class="fas fa-graduation-cap" style="color: var(--dr-teal-500); margin-right: 12px;"></i>
+                    Learning Center
+                </h1>
+                <p style="color: var(--dr-ink-600); margin-bottom: 0;">
+                    Enhance your safety expertise and advance your competence level
+                </p>
+            </div>
+        </div>
+
+        <!-- Featured Modules -->
+        {% if featured_modules %}
+        <div class="dr-card">
+            <div class="dr-card__title">Featured Courses</div>
+            <div style="display: grid; gap: 16px;">
+                {% for module in featured_modules %}
+                <div style="border: 1px solid var(--dr-ink-200); border-radius: 12px; padding: 20px; display: flex; gap: 16px; transition: all 0.2s ease;">
+                    {% if module.thumbnail %}
+                    <img src="{{ module.thumbnail.url }}" alt="{{ module.title }}" style="width: 80px; height: 80px; border-radius: 8px; object-fit: cover;">
+                    {% else %}
+                    <div style="width: 80px; height: 80px; border-radius: 8px; background: var(--dr-teal-100); display: flex; align-items: center; justify-content: center; color: var(--dr-teal-600);">
+                        <i class="{{ module.category.icon|default:'fas fa-book' }}" style="font-size: 24px;"></i>
+                    </div>
+                    {% endif %}
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: between; align-items: flex-start; margin-bottom: 8px;">
+                            <h3 style="color: var(--dr-ink-900); margin: 0; font-size: 18px;">{{ module.title }}</h3>
+                            <span style="background: var(--dr-teal-100); color: var(--dr-teal-700); padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: 500; margin-left: auto;">
+                                {{ module.level }}
+                            </span>
+                        </div>
+                        <p style="color: var(--dr-ink-600); margin-bottom: 12px; line-height: 1.5;">{{ module.description|truncatewords:25 }}</p>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="display: flex; gap: 16px; align-items: center;">
+                                <span style="color: var(--dr-ink-500); font-size: 14px;">
+                                    <i class="fas fa-clock" style="margin-right: 4px;"></i>{{ module.duration_hours }}h
+                                </span>
+                                <span style="color: var(--dr-ink-500); font-size: 14px;">
+                                    <i class="fas fa-star" style="margin-right: 4px;"></i>{{ module.competence_points }} pts
+                                </span>
+                            </div>
+                            {% if module.id in user_progress %}
+                                {% for progress_id, progress in user_progress.items %}
+                                    {% if progress_id == module.id %}
+                                        {% if progress.status == 'completed' %}
+                                            <span style="color: var(--dr-teal-600); font-weight: 500;">
+                                                <i class="fas fa-check-circle" style="margin-right: 4px;"></i>Completed
+                                            </span>
+                                        {% elif progress.status == 'in_progress' %}
+                                            <span style="color: var(--dr-orange-600); font-weight: 500;">
+                                                <i class="fas fa-play-circle" style="margin-right: 4px;"></i>{{ progress.progress_percentage }}%
+                                            </span>
+                                        {% endif %}
+                                    {% endif %}
+                                {% endfor %}
+                            {% else %}
+                                <button class="dr-btn dr-btn--primary" style="padding: 8px 16px; font-size: 14px;">
+                                    <i class="fas fa-play" style="margin-right: 4px;"></i>Start Course
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Categories -->
+        {% for category in categories %}
+        {% if category.modules.all %}
+        <div class="dr-card">
+            <div style="display: flex; align-items: center; margin-bottom: 20px;">
+                <div style="width: 40px; height: 40px; border-radius: 50%; background: {{ category.color }}; display: flex; align-items: center; justify-content: center; color: white; margin-right: 12px;">
+                    <i class="{{ category.icon }}" style="font-size: 18px;"></i>
+                </div>
+                <div>
+                    <h2 style="color: var(--dr-ink-900); margin: 0; font-size: 20px;">{{ category.name }}</h2>
+                    <p style="color: var(--dr-ink-600); margin: 0; font-size: 14px;">{{ category.description }}</p>
+                </div>
+            </div>
+            <div style="display: grid; gap: 12px;">
+                {% for module in category.modules.all %}
+                {% if module.is_published %}
+                <div style="border: 1px solid var(--dr-ink-200); border-radius: 8px; padding: 16px; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h4 style="color: var(--dr-ink-900); margin: 0 0 4px 0; font-size: 16px;">{{ module.title }}</h4>
+                        <div style="display: flex; gap: 12px; align-items: center;">
+                            <span style="background: var(--dr-ink-100); color: var(--dr-ink-600); padding: 2px 8px; border-radius: 10px; font-size: 12px;">{{ module.level }}</span>
+                            <span style="color: var(--dr-ink-500); font-size: 14px;">
+                                <i class="fas fa-clock" style="margin-right: 4px;"></i>{{ module.duration_hours }}h
+                            </span>
+                        </div>
+                    </div>
+                    {% if module.id in user_progress %}
+                        {% for progress_id, progress in user_progress.items %}
+                            {% if progress_id == module.id %}
+                                {% if progress.status == 'completed' %}
+                                    <span style="color: var(--dr-teal-600); font-weight: 500;">
+                                        <i class="fas fa-check-circle" style="margin-right: 4px;"></i>Completed
+                                    </span>
+                                {% elif progress.status == 'in_progress' %}
+                                    <span style="color: var(--dr-orange-600); font-weight: 500;">
+                                        <i class="fas fa-play-circle" style="margin-right: 4px;"></i>{{ progress.progress_percentage }}%
+                                    </span>
+                                {% endif %}
+                            {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        <button class="dr-btn dr-btn--ghost" style="padding: 6px 12px; font-size: 14px;">
+                            <i class="fas fa-play" style="margin-right: 4px;"></i>Start
+                        </button>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+
+        <!-- No modules message -->
+        {% if not categories %}
+        <div class="dr-card" style="text-align: center; padding: 60px 20px;">
+            <i class="fas fa-graduation-cap" style="font-size: 64px; color: var(--dr-ink-300); margin-bottom: 24px;"></i>
+            <h2 style="color: var(--dr-ink-700); margin-bottom: 16px;">Learning modules coming soon!</h2>
+            <p style="color: var(--dr-ink-500); margin-bottom: 24px;">
+                We're building comprehensive safety training courses for you.
+            </p>
+            <button class="dr-btn dr-btn--ghost">
+                <i class="fas fa-bell" style="margin-right: 8px;"></i>Notify me when available
+            </button>
+        </div>
+        {% endif %}
+    </section>
+
+    <aside class="dr-rail" id="rightRail">
+        <!-- Achievements -->
+        {% if achievements %}
+        <div class="dr-card">
+            <div class="dr-card__title">Recent Achievements</div>
+            <div style="display: grid; gap: 12px;">
+                {% for achievement in achievements|slice:":3" %}
+                <div style="padding: 12px; background: var(--dr-ink-100); border-radius: 8px; display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 32px; height: 32px; border-radius: 50%; background: {{ achievement.color }}; display: flex; align-items: center; justify-content: center; color: white;">
+                        <i class="{{ achievement.badge_icon }}" style="font-size: 14px;"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight: 500; color: var(--dr-ink-900); font-size: 14px;">{{ achievement.name }}</div>
+                        <div style="color: var(--dr-ink-500); font-size: 12px;">{{ achievement.description|truncatewords:8 }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Why Learn -->
+        <div class="dr-card">
+            <div class="dr-card__title">Why Learn with DocRide?</div>
+            <div style="display: grid; gap: 16px;">
+                <div style="padding: 16px; background: var(--dr-ink-100); border-radius: 8px;">
+                    <i class="fas fa-award" style="color: var(--dr-orange-600); font-size: 24px; margin-bottom: 8px;"></i>
+                    <div class="dr-text-strong" style="margin-bottom: 4px;">Earn Credentials</div>
+                    <p class="dr-text-subtle" style="margin: 0;">Get recognized certifications</p>
+                </div>
+                <div style="padding: 16px; background: var(--dr-ink-100); border-radius: 8px;">
+                    <i class="fas fa-users" style="color: var(--dr-teal-700); font-size: 24px; margin-bottom: 8px;"></i>
+                    <div class="dr-text-strong" style="margin-bottom: 4px;">Learn from Experts</div>
+                    <p class="dr-text-subtle" style="margin: 0;">Industry-leading instructors</p>
+                </div>
+                <div style="padding: 16px; background: var(--dr-ink-100); border-radius: 8px;">
+                    <i class="fas fa-chart-line" style="color: var(--dr-orange-600); font-size: 24px; margin-bottom: 8px;"></i>
+                    <div class="dr-text-strong" style="margin-bottom: 4px;">Advance Your Career</div>
+                    <p class="dr-text-subtle" style="margin: 0;">Improve your competence level</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+</main>
+{% endblock %}
+

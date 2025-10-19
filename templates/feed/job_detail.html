@@ -1,0 +1,531 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ job.title }} at {{ job.company_name }} - DocRide Jobs{% endblock %}
+
+{% block content %}
+<main class="dr-shell">
+    <!-- Left Rail - Navigation -->
+    <aside class="dr-rail" id="leftRail">
+        <div class="dr-card dr-quick">
+            <a href="{% url 'feed:jobs' %}" class="dr-quick__link">
+                <span class="dr-quick__icon">
+                    <i class="fas fa-arrow-left"></i>
+                </span>
+                <span>Back to Jobs</span>
+            </a>
+            <a href="{% if job.user_has_saved %}{% url 'feed:jobs' %}?filter=saved{% else %}#{% endif %}" 
+               class="dr-quick__link" 
+               {% if not job.user_has_saved %}onclick="toggleSaveJob({{ job.id }})"{% endif %} 
+               data-job-id="{{ job.id }}" 
+               data-saved="{{ job.user_has_saved|yesno:'true,false' }}" 
+               id="sidebar-save-btn-{{ job.id }}">
+                <span class="dr-quick__icon">
+                    <i class="{% if job.user_has_saved %}fas{% else %}far{% endif %} fa-bookmark" id="save-icon-{{ job.id }}"></i>
+                </span>
+                <span id="save-text-{{ job.id }}">Saved Jobs</span>
+            </a>
+            <a href="#" class="dr-quick__link">
+                <span class="dr-quick__icon">
+                    <i class="fas fa-share-alt"></i>
+                </span>
+                <span>Share Job</span>
+            </a>
+        </div>
+
+        <!-- Company Info -->
+        <div class="dr-card">
+            <div class="dr-card__title">About {{ job.company_name }}</div>
+            <div style="text-align: center; margin-bottom: 16px;">
+                <div style="width: 80px; height: 80px; margin: 0 auto 12px; border-radius: 12px; background: var(--dr-teal-100); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700; color: var(--dr-teal-700);">
+                    {% if job.company_logo %}
+                    <img src="{{ job.company_logo.url }}" alt="{{ job.company_name }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;" />
+                    {% else %}
+                    {{ job.company_name.0 }}
+                    {% endif %}
+                </div>
+                <div class="dr-text-strong" style="font-size: 18px;">{{ job.company_name }}</div>
+                {% if job.company.is_verified %}
+                <div style="margin-top: 4px;">
+                    <i class="fas fa-check-circle" style="color: var(--dr-teal-700);"></i>
+                    <span class="dr-text-subtle">Verified Company</span>
+                </div>
+                {% endif %}
+            </div>
+            <div class="dr-analytics">
+                <div class="dr-analytics__item">
+                    <div class="dr-analytics__label">Industry</div>
+                    <div style="color: var(--dr-ink-700); font-weight: 600;">{{ job.company.industry|default:"Not specified" }}</div>
+                </div>
+                <div class="dr-analytics__item">
+                    <div class="dr-analytics__label">Company Size</div>
+                    <div style="color: var(--dr-ink-700); font-weight: 600;">{{ job.company.size|default:"Not specified" }}</div>
+                </div>
+                <div class="dr-analytics__item">
+                    <div class="dr-analytics__label">Open Positions</div>
+                    <div style="color: var(--dr-teal-700); font-weight: 700;">{{ job.company.open_positions|default:1 }}</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content - Job Details -->
+    <section class="dr-feed">
+        <!-- Job Header -->
+        <div class="dr-card" style="padding: 24px;">
+            <div style="display: flex; gap: 20px; align-items: start;">
+                <div class="dr-job__logo" style="width: 80px; height: 80px; font-size: 32px;">
+                    {% if job.company_logo %}
+                    <img src="{{ job.company_logo.url }}" alt="{{ job.company_name }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;" />
+                    {% else %}
+                    {{ job.company_name.0 }}
+                    {% endif %}
+                </div>
+                <div style="flex: 1;">
+                    <h1 style="color: var(--dr-ink-900); margin: 0 0 8px 0; font-size: 28px;">
+                        {{ job.title }}
+                    </h1>
+                    <div style="color: var(--dr-ink-700); font-size: 18px; margin-bottom: 12px;">
+                        {{ job.company_name }}
+                        {% if job.company.is_verified %}
+                        <i class="fas fa-check-circle" style="color: var(--dr-teal-700);"></i>
+                        {% endif %}
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; color: var(--dr-ink-500); font-size: 14px;">
+                        <span>
+                            <i class="fas fa-map-marker-alt" style="color: var(--dr-teal-700);"></i> {{ job.location }}
+                        </span>
+                        <span>
+                            <i class="fas fa-briefcase" style="color: var(--dr-teal-700);"></i> {{ job.job_type }}
+                        </span>
+                        <span>
+                            <i class="fas fa-layer-group" style="color: var(--dr-teal-700);"></i> {{ job.experience_level }}
+                        </span>
+                        {% if job.salary_range %}
+                        <span>
+                            <i class="fas fa-dollar-sign" style="color: var(--dr-teal-700);"></i> {{ job.salary_range }}
+                        </span>
+                        {% endif %}
+                        <span>
+                            <i class="fas fa-clock" style="color: var(--dr-teal-700);"></i> Posted {{ job.created_at|timesince }} ago
+                        </span>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                            {% if user.is_authenticated %}
+                                {% if user_has_applied %}
+                                <button class="dr-btn dr-btn--ghost withdraw-application-btn" onclick="withdrawApplication({{ job.id }})" data-job-id="{{ job.id }}" style="padding: 10px 16px; font-size: 14px; min-width: 140px; text-align: center;">
+                                    <i class="fas fa-times"></i> Withdraw Application
+                                </button>
+                                {% else %}
+                                <form method="post" action="{% url 'feed:apply_job' job.id %}" style="display: inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dr-btn dr-btn--primary" style="padding: 10px 20px; font-size: 16px; font-weight: 600; min-width: 160px; text-align: center;">
+                                        <i class="fas fa-paper-plane"></i> Apply for this Job
+                                    </button>
+                                </form>
+                                {% endif %}
+                            {% else %}
+                            <a href="{% url 'feed:login' %}" class="dr-btn dr-btn--primary" style="padding: 10px 20px; font-size: 16px; font-weight: 600; min-width: 160px; text-align: center;">
+                                <i class="fas fa-sign-in-alt"></i> Login to Apply
+                            </a>
+                            {% endif %}
+                            <button class="dr-btn dr-btn--ghost" onclick="toggleSaveJob({{ job.id }})" data-job-id="{{ job.id }}" data-saved="{{ job.user_has_saved|yesno:'true,false' }}" style="padding: 8px 12px; font-size: 14px; min-width: 80px;">
+                                <i class="{% if job.user_has_saved %}fas{% else %}far{% endif %} fa-bookmark" id="save-icon-main-{{ job.id }}"></i> 
+                                <span id="save-text-main-{{ job.id }}">{% if job.user_has_saved %}Saved{% else %}Save{% endif %}</span>
+                            </button>
+                            <button class="dr-btn dr-btn--ghost" style="padding: 8px 12px; font-size: 14px; min-width: 80px;">
+                                <i class="fas fa-share-alt"></i> Share
+                            </button>
+                        </div>
+                        <span class="dr-text-subtle" style="font-size: 12px; white-space: nowrap;">
+                            <i class="fas fa-users"></i> {{ job.applicants_count }} applicants
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Job Description -->
+        <div class="dr-card">
+            <h2 style="color: var(--dr-ink-900); margin: 0 0 16px 0; font-size: 20px;">
+                <i class="fas fa-file-alt"></i> Job Description
+            </h2>
+            <div style="color: var(--dr-ink-700); line-height: 1.8; white-space: pre-wrap;">{{ job.description }}</div>
+        </div>
+
+        <!-- Required Skills -->
+        {% if job.required_skills.all %}
+        <div class="dr-card">
+            <h2 style="color: var(--dr-ink-900); margin: 0 0 16px 0; font-size: 20px;">
+                <i class="fas fa-tools"></i> Required Skills
+            </h2>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                {% for skill in job.required_skills.all %}
+                <span class="dr-badge" style="font-size: 14px; padding: 8px 16px;">{{ skill.name }}</span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Qualifications -->
+        {% if job.qualifications %}
+        <div class="dr-card">
+            <h2 style="color: var(--dr-ink-900); margin: 0 0 16px 0; font-size: 20px;">
+                <i class="fas fa-graduation-cap"></i> Qualifications
+            </h2>
+            <div style="color: var(--dr-ink-700); line-height: 1.8; white-space: pre-wrap;">{{ job.qualifications }}</div>
+        </div>
+        {% endif %}
+
+        <!-- Benefits -->
+        {% if job.benefits %}
+        <div class="dr-card">
+            <h2 style="color: var(--dr-ink-900); margin: 0 0 16px 0; font-size: 20px;">
+                <i class="fas fa-gift"></i> Benefits & Perks
+            </h2>
+            <div style="color: var(--dr-ink-700); line-height: 1.8; white-space: pre-wrap;">{{ job.benefits }}</div>
+        </div>
+        {% endif %}
+
+        <!-- Application Instructions -->
+        <div class="dr-card" style="background: linear-gradient(135deg, var(--dr-teal-100), #fff); border-left: 4px solid var(--dr-teal-700);">
+            <h3 style="color: var(--dr-ink-900); margin: 0 0 12px 0;">
+                <i class="fas fa-info-circle"></i> How to Apply
+            </h3>
+            <p style="color: var(--dr-ink-700); margin-bottom: 16px;">
+                Click the "Apply for this Job" button above to submit your application. Make sure your profile is complete and up to date to increase your chances of being selected.
+            </p>
+            {% if user.is_authenticated %}
+            <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+                {% if user_has_applied %}
+                <button class="dr-btn dr-btn--ghost withdraw-application-btn" onclick="withdrawApplication({{ job.id }})" data-job-id="{{ job.id }}" style="padding: 10px 16px; font-size: 14px; min-width: 140px; text-align: center;">
+                    <i class="fas fa-times"></i> Withdraw Application
+                </button>
+                {% else %}
+                <form method="post" action="{% url 'feed:apply_job' job.id %}" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="dr-btn dr-btn--primary" style="padding: 10px 20px; font-size: 16px; font-weight: 600; min-width: 160px; text-align: center;">
+                        <i class="fas fa-paper-plane"></i> Apply Now
+                    </button>
+                </form>
+                {% endif %}
+                <a href="{% url 'feed:profile' user.username %}" class="dr-btn dr-btn--ghost" style="padding: 10px 16px; font-size: 14px; min-width: 120px; text-align: center;">
+                    <i class="fas fa-user"></i> View My Profile
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Similar Jobs -->
+        {% if similar_jobs %}
+        <div style="margin-top: 24px;">
+            <h2 style="color: var(--dr-ink-900); margin: 0 0 16px 0; font-size: 20px;">
+                <i class="fas fa-list-ul"></i> Similar Jobs
+            </h2>
+            {% for similar_job in similar_jobs %}
+            <div class="dr-card" style="margin-bottom: 12px; padding: 16px;">
+                <div style="display: flex; gap: 12px;">
+                    <div class="dr-job__logo" style="width: 48px; height: 48px; font-size: 20px;">
+                        {% if similar_job.company_logo %}
+                        <img src="{{ similar_job.company_logo.url }}" alt="{{ similar_job.company_name }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;" />
+                        {% else %}
+                        {{ similar_job.company_name.0 }}
+                        {% endif %}
+                    </div>
+                    <div style="flex: 1;">
+                        <a href="{% url 'feed:job_detail' similar_job.id %}" style="color: var(--dr-ink-900); text-decoration: none; font-weight: 700; font-size: 16px;">
+                            {{ similar_job.title }}
+                        </a>
+                        <div style="color: var(--dr-ink-500); font-size: 14px; margin-top: 4px;">
+                            {{ similar_job.company_name }} • {{ similar_job.location }}
+                        </div>
+                    </div>
+                    <a href="{% url 'feed:job_detail' similar_job.id %}" class="dr-btn dr-btn--ghost" style="align-self: center;">
+                        View
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Right Rail - Tips & Related -->
+    <aside class="dr-rail" id="rightRail">
+        <!-- Application Tips -->
+        <div class="dr-card">
+            <div class="dr-card__title">Application Tips</div>
+            <div style="display: grid; gap: 12px;">
+                <div style="padding: 12px; background: var(--dr-teal-100); border-radius: 8px;">
+                    <div class="dr-text-strong" style="margin-bottom: 6px;">
+                        <i class="fas fa-check" style="color: var(--dr-orange-600);"></i> Update Your Profile
+                    </div>
+                    <p class="dr-text-subtle" style="margin: 0; font-size: 12px;">
+                        Ensure your skills and experience match the job requirements
+                    </p>
+                </div>
+                <div style="padding: 12px; background: var(--dr-teal-100); border-radius: 8px;">
+                    <div class="dr-text-strong" style="margin-bottom: 6px;">
+                        <i class="fas fa-check" style="color: var(--dr-orange-600);"></i> Highlight Relevant Skills
+                    </div>
+                    <p class="dr-text-subtle" style="margin: 0; font-size: 12px;">
+                        Add skills that match the job requirements
+                    </p>
+                </div>
+                <div style="padding: 12px; background: var(--dr-teal-100); border-radius: 8px;">
+                    <div class="dr-text-strong" style="margin-bottom: 6px;">
+                        <i class="fas fa-check" style="color: var(--dr-orange-600);"></i> Apply Early
+                    </div>
+                    <p class="dr-text-subtle" style="margin: 0; font-size: 12px;">
+                        Applications submitted within 48 hours get 3x more responses
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Job Posted By -->
+        {% if job.posted_by %}
+        <div class="dr-card">
+            <div class="dr-card__title">Posted By</div>
+            <div style="display: flex; gap: 12px; align-items: center;">
+                {% if job.posted_by.profile.avatar %}
+                <img src="{{ job.posted_by.profile.avatar.url }}" alt="{{ job.posted_by.username }}" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover;" />
+                {% else %}
+                <img src="https://ui-avatars.com/api/?name={{ job.posted_by.get_full_name|urlencode }}&background=129e9a&color=ffffff" alt="{{ job.posted_by.username }}" style="width: 48px; height: 48px; border-radius: 50%;" />
+                {% endif %}
+                <div style="flex: 1;">
+                    <div class="dr-text-strong">{{ job.posted_by.get_full_name }}</div>
+                    <div class="dr-text-subtle">{{ job.posted_by.profile.headline|truncatewords:5 }}</div>
+                </div>
+            </div>
+            <a href="{% url 'feed:profile' job.posted_by.username %}" class="dr-link">View profile</a>
+        </div>
+        {% endif %}
+
+        <!-- Report Job -->
+        <div class="dr-card">
+            <div class="dr-card__title">Having Issues?</div>
+            <button class="dr-btn dr-btn--ghost" style="width: 100%;">
+                <i class="fas fa-flag"></i> Report this job
+            </button>
+        </div>
+    </aside>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Save/Unsave job functionality
+    function toggleSaveJob(jobId) {
+        const buttons = document.querySelectorAll(`[data-job-id="${jobId}"]`);
+        const isSaved = buttons[0].dataset.saved === 'true';
+        const csrfToken = getCookie('csrftoken');
+        
+        // Use the save endpoint for both save and unsave operations
+        const endpoint = `/jobs/${jobId}/save/?ajax=true`;
+        
+        fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update all save buttons for this job using the response
+                updateSaveButtons(jobId, data.is_saved);
+                
+                // Show success message
+                showMessage(data.message, 'success');
+            } else {
+                showMessage(data.error || 'Failed to update job. Please try again.', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('Failed to update job. Please try again.', 'error');
+        });
+    }
+    
+    // Update save button states
+    function updateSaveButtons(jobId, isSaved) {
+        // Update main action button (always present)
+        const mainButtons = document.querySelectorAll(`[data-job-id="${jobId}"].dr-btn`);
+        mainButtons.forEach(button => {
+            button.dataset.saved = isSaved.toString();
+            const icon = button.querySelector('i');
+            const text = button.querySelector('span');
+            
+            if (icon && text) {
+                if (isSaved) {
+                    icon.className = 'fas fa-bookmark';
+                    text.textContent = 'Saved';
+                } else {
+                    icon.className = 'far fa-bookmark';
+                    text.textContent = 'Save';
+                }
+            }
+        });
+        
+        // Update sidebar button
+        const sidebarButton = document.getElementById(`sidebar-save-btn-${jobId}`);
+        if (sidebarButton) {
+            sidebarButton.dataset.saved = isSaved.toString();
+            const icon = sidebarButton.querySelector('i');
+            
+            if (icon) {
+                if (isSaved) {
+                    icon.className = 'fas fa-bookmark';
+                    // Change the link to saved jobs page
+                    sidebarButton.href = '/jobs/?filter=saved';
+                    sidebarButton.removeAttribute('onclick');
+                } else {
+                    icon.className = 'far fa-bookmark';
+                    // Restore the save functionality
+                    sidebarButton.href = '#';
+                    sidebarButton.setAttribute('onclick', `toggleSaveJob(${jobId})`);
+                }
+            }
+        }
+    }
+
+    // Withdraw application functionality
+    function withdrawApplication(jobId) {
+        if (!confirm('Are you sure you want to withdraw your application? This action cannot be undone.')) {
+            return;
+        }
+        
+        // Get CSRF token
+        const csrfToken = getCookie('csrftoken');
+        
+        // Make AJAX request to withdraw application
+        fetch(`/jobs/${jobId}/withdraw/?ajax=true`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update all withdraw buttons to apply buttons
+                const withdrawButtons = document.querySelectorAll(`[data-job-id="${jobId}"].withdraw-application-btn`);
+                withdrawButtons.forEach(button => {
+                    // Change to apply button
+                    button.outerHTML = `
+                        <form method="post" action="/jobs/${jobId}/apply/" style="display: inline;">
+                            <input type="hidden" name="csrfmiddlewaretoken" value="${csrfToken}">
+                            <button type="submit" class="dr-btn dr-btn--primary">
+                                <i class="fas fa-paper-plane"></i> Apply for this Job
+                            </button>
+                        </form>
+                    `;
+                });
+                
+                // Update applicants count
+                const applicantsSpan = document.querySelector('.dr-text-subtle i.fa-users').parentElement;
+                if (applicantsSpan) {
+                    applicantsSpan.innerHTML = `<i class="fas fa-users"></i> ${data.applicants_count} applicants`;
+                }
+                
+                // Show success message
+                showMessage(data.message, 'success');
+            } else {
+                showMessage(data.error || 'Failed to withdraw application. Please try again.', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('Failed to withdraw application. Please try again.', 'error');
+        });
+    }
+
+    // Get CSRF token function
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Show message function
+    function showMessage(message, type) {
+        // Create message element
+        const messageDiv = document.createElement('div');
+        messageDiv.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            z-index: 1000;
+            max-width: 300px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            animation: slideIn 0.3s ease-out;
+        `;
+        
+        // Set background color based on type
+        if (type === 'success') {
+            messageDiv.style.background = 'var(--dr-teal-600)';
+        } else if (type === 'error') {
+            messageDiv.style.background = '#dc2626';
+        } else {
+            messageDiv.style.background = 'var(--dr-ink-600)';
+        }
+        
+        messageDiv.textContent = message;
+        
+        // Add to page
+        document.body.appendChild(messageDiv);
+        
+        // Remove after 3 seconds
+        setTimeout(() => {
+            messageDiv.style.animation = 'slideOut 0.3s ease-in';
+            setTimeout(() => {
+                document.body.removeChild(messageDiv);
+            }, 300);
+        }, 3000);
+    }
+
+    // Add CSS animations
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+</script>
+{% endblock %}
+
